@@ -6,7 +6,7 @@ export const NEW_PATIENT_FEE_NAME = 'كشف'
 /** لحد ما الإعدادات تتحمّل أو لو لسه ما اتعملتش */
 export const DEFAULT_SETTINGS: ClinicSettings = {
   newPatientFee: 150,
-  discountPresets: [0, 10, 20],
+  discountPresets: [0, 10, 15, 30],
   expenseCategories: ['معمل', 'كهرباء', 'إيجار', 'مرتبات', 'خامات وأدوات', 'مياه ونت', 'صيانة', 'أخرى'],
   nurses: [],
 }

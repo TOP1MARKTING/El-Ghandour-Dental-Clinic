@@ -26,7 +26,6 @@ import { getAuthClient, getDb } from '@/lib/backend'
 import { addDays, dayKey, formatArabicDate, formatArabicDateTime, formatClock, monthKey, relativeDayLabel } from '@/lib/format'
 import {
   applyDiscount,
-  clampPercent,
   DEFAULT_SETTINGS,
   FIXED_EXPENSE_CATEGORIES,
   NEW_PATIENT_FEE_NAME,
@@ -1232,12 +1231,6 @@ export async function undoAppointmentArrival(input: { id: string; patientId: str
 
 /* ───────── إعدادات العيادة: settings/clinic ───────── */
 
-function numberList(value: unknown, fallback: number[]) {
-  if (!Array.isArray(value)) return fallback
-  const list = [...new Set(value.map((v) => clampPercent(Number(v))))].sort((a, b) => a - b)
-  return list.length ? list : fallback
-}
-
 function textList(value: unknown, fallback: string[]) {
   if (!Array.isArray(value)) return fallback
   const list = [...new Set(value.map((v) => String(v ?? '').trim()).filter(Boolean))]
@@ -1267,7 +1260,7 @@ function mapSettings(data: DocumentData | undefined): ClinicSettings {
   const fee = Number(data?.['newPatientFee'])
   return {
     newPatientFee: Number.isFinite(fee) && fee >= 0 ? Math.round(fee) : DEFAULT_SETTINGS.newPatientFee,
-    discountPresets: numberList(data?.['discountPresets'], DEFAULT_SETTINGS.discountPresets),
+    discountPresets: [...DEFAULT_SETTINGS.discountPresets],
     expenseCategories: normalizeExpenseCategories(
       textList(data?.['expenseCategories'], DEFAULT_SETTINGS.expenseCategories),
     ),
