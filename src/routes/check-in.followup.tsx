@@ -132,7 +132,14 @@ function CheckInFollowup() {
         ...(doctor ? { doctor } : {}),
         ...(reason ? { reason, isNewTreatment: true } : {}),
         ...(charge.base > 0
-          ? { charge: { basePrice: charge.base, discountPercent: form.discount, paidToday: paidN } }
+          ? {
+              charge: {
+                basePrice: charge.base,
+                ...(form.discount ? { discountPercent: form.discount } : {}),
+                ...(form.discountFixed ? { discountAmount: form.discountFixed } : {}),
+                paidToday: paidN,
+              },
+            }
           : {}),
         ...(oldPaidN > 0
           ? { oldPayment: oldPaidN, oldPaymentAtMs: paidAtFromDayKey(oldPaidDay, today) }

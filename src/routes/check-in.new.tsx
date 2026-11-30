@@ -123,7 +123,14 @@ function CheckInNew() {
         byName: nurse.name,
         ...(reason ? { reason } : {}),
         ...(charge.base > 0
-          ? { charge: { basePrice: charge.base, discountPercent: form.discount, paidToday: paidN } }
+          ? {
+              charge: {
+                basePrice: charge.base,
+                ...(form.discount ? { discountPercent: form.discount } : {}),
+                ...(form.discountFixed ? { discountAmount: form.discountFixed } : {}),
+                paidToday: paidN,
+              },
+            }
           : {}),
       })
       const owed = (charge.base > 0 ? form.remaining : 0) + (withCheckup && !feePaid ? fee : 0)

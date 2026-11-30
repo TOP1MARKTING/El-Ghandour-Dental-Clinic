@@ -425,7 +425,8 @@ function AddTreatmentForm({ patientId, onSaved }: { patientId: string; onSaved: 
         patientId,
         treatment: form.treatment,
         basePrice: charge.base,
-        discountPercent: form.discount,
+        ...(form.discount ? { discountPercent: form.discount } : {}),
+        ...(form.discountFixed ? { discountAmount: form.discountFixed } : {}),
         paidToday: paidN,
         byName: nurse.name,
       })

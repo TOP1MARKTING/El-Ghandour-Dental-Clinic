@@ -114,6 +114,7 @@ function mapVisit(id: string, data: DocumentData): Visit {
     price: Number(data['price'] ?? 0),
     basePrice: Number(data['basePrice'] ?? data['price'] ?? 0),
     discountPercent: Number(data['discountPercent'] ?? 0),
+    discountAmount: Number(data['discountAmount'] ?? 0),
     paidToday: Number(data['paidToday'] ?? 0),
     notes: String(data['notes'] ?? ''),
     createdAt: Number(data['createdAtMs'] ?? 0),
@@ -358,6 +359,7 @@ export async function createVisit(input: {
   doctor?: string
   basePrice: number
   discountPercent?: number
+  discountAmount?: number
   paidToday: number
   notes?: string
   /** ما يغيرش العلاج الحالي للمريض (زي رسوم الكشف) */
@@ -405,13 +407,17 @@ function visitWrites(
     doctorId: DoctorId
     basePrice: number
     discountPercent?: number
+    discountAmount?: number
     paidToday: number
     notes?: string
     now: number
     byName: string
   },
 ) {
-  const charge = applyDiscount(input.basePrice, input.discountPercent)
+  const charge = applyDiscount(input.basePrice, {
+    ...(input.discountPercent ? { percent: input.discountPercent } : {}),
+    ...(input.discountAmount ? { amount: input.discountAmount } : {}),
+  })
   const paid = Math.max(0, Math.min(Math.round(input.paidToday || 0), charge.final))
   const treatment = input.treatment.trim()
   const visitRef = doc(collection(db, 'visits'))
@@ -753,7 +759,12 @@ function queueDoc(input: {
   }
 }
 
-type ChargeInput = { basePrice: number; discountPercent?: number; paidToday: number }
+type ChargeInput = {
+  basePrice: number
+  discountPercent?: number
+  discountAmount?: number
+  paidToday: number
+}
 
 export const ALREADY_HERE_ERROR = 'المريض ده متسجل إنه جه النهاردة بالفعل'
 
@@ -806,6 +817,7 @@ export async function checkInNewPatient(input: {
           doctorId: doctor,
           basePrice: input.charge.basePrice,
           ...(input.charge.discountPercent ? { discountPercent: input.charge.discountPercent } : {}),
+          ...(input.charge.discountAmount ? { discountAmount: input.charge.discountAmount } : {}),
           paidToday: input.charge.paidToday,
           now: now + 1,
           byName,
@@ -896,6 +908,7 @@ export async function checkInFollowupPatient(input: {
           doctorId: doctor,
           basePrice: input.charge.basePrice,
           ...(input.charge.discountPercent ? { discountPercent: input.charge.discountPercent } : {}),
+          ...(input.charge.discountAmount ? { discountAmount: input.charge.discountAmount } : {}),
           paidToday: input.charge.paidToday,
           now,
           byName,
@@ -1261,6 +1274,7 @@ function mapSettings(data: DocumentData | undefined): ClinicSettings {
   return {
     newPatientFee: Number.isFinite(fee) && fee >= 0 ? Math.round(fee) : DEFAULT_SETTINGS.newPatientFee,
     discountPresets: [...DEFAULT_SETTINGS.discountPresets],
+    discountAmountPresets: [...DEFAULT_SETTINGS.discountAmountPresets],
     expenseCategories: normalizeExpenseCategories(
       textList(data?.['expenseCategories'], DEFAULT_SETTINGS.expenseCategories),
     ),
@@ -1386,12 +1400,34 @@ function mapMaterialMovement(id: string, data: DocumentData): MaterialMovement {
     invoiceId: String(data['invoiceId'] ?? ''),
     dayKey: String(data['dayKey'] ?? ''),
     date: String(data['date'] ?? ''),
+    withdrawn: Number(data['withdrawn'] ?? 0),
     paid: Number(data['paid'] ?? 0),
     discount: Number(data['discount'] ?? 0),
     remainingAfter: Number(data['remainingAfter'] ?? 0),
     note: String(data['note'] ?? ''),
     createdAt: Number(data['createdAtMs'] ?? 0),
     by: String(data['createdByName'] ?? ''),
+  }
+}
+
+/** المتبقي علينا للمورد = إجمالي الفاتورة + المسحوب − المدفوع − الخصم */
+export function materialOwed(
+  invoiceTotal: number,
+  moves: Array<{ withdrawn?: number; paid?: number; discount?: number }>,
+) {
+  let withdrawn = 0
+  let paid = 0
+  let discount = 0
+  for (const m of moves) {
+    withdrawn += Number(m.withdrawn ?? 0)
+    paid += Number(m.paid ?? 0)
+    discount += Number(m.discount ?? 0)
+  }
+  return {
+    withdrawn,
+    paid,
+    discount,
+    remaining: Math.max(0, invoiceTotal + withdrawn - paid - discount),
   }
 }
 
@@ -1438,6 +1474,7 @@ export async function createMaterialInvoice(input: {
   if (paid > 0 || discount > 0) {
     batch.set(doc(collection(db, 'materialMovements')), {
       invoiceId: invoiceRef.id,
+      withdrawn: 0,
       paid,
       discount,
       remainingAfter: remaining,
@@ -1455,14 +1492,19 @@ export async function createMaterialInvoice(input: {
 
 export async function addMaterialMovement(input: {
   invoiceId: string
+  /** سحب خامات يزوّد اللي علينا */
+  withdrawn?: number
   paid?: number
   discount?: number
   note?: string
   spentAt: Date
 }) {
+  const withdrawn = Math.max(0, Math.round(input.withdrawn ?? 0))
   const paid = Math.max(0, Math.round(input.paid ?? 0))
   const discount = Math.max(0, Math.round(input.discount ?? 0))
-  if (paid <= 0 && discount <= 0) throw new Error('سجّل مبلغ مدفوع أو خصم')
+  if (withdrawn <= 0 && paid <= 0 && discount <= 0) {
+    throw new Error('سجّل سحب خامات أو مبلغ مدفوع أو خصم')
+  }
 
   const db = getDb()
   const invoiceRef = doc(db, 'materialInvoices', input.invoiceId)
@@ -1472,15 +1514,24 @@ export async function addMaterialMovement(input: {
   ])
   if (!invoiceSnap.exists()) throw new Error('الفاتورة مش موجودة')
   const invoice = mapMaterialInvoice(invoiceSnap.id, invoiceSnap.data())
-  const settled = movesSnap.docs.reduce((s, d) => {
-    const m = d.data()
-    return s + Number(m['paid'] ?? 0) + Number(m['discount'] ?? 0)
-  }, 0)
-  const due = Math.max(0, invoice.total - settled)
-  if (paid + discount > due) throw new Error(`المبلغ أكبر من المتبقي (${due.toLocaleString('en-EG')} جنيه)`)
-  const remainingAfter = due - paid - discount
+  const current = materialOwed(
+    invoice.total,
+    movesSnap.docs.map((d) => {
+      const m = d.data()
+      return {
+        withdrawn: Number(m['withdrawn'] ?? 0),
+        paid: Number(m['paid'] ?? 0),
+        discount: Number(m['discount'] ?? 0),
+      }
+    }),
+  )
+  if (paid + discount > current.remaining + withdrawn) {
+    throw new Error(`المبلغ أكبر من المتبقي (${current.remaining.toLocaleString('en-EG')} جنيه)`)
+  }
+  const remainingAfter = current.remaining + withdrawn - paid - discount
   await addDoc(collection(db, 'materialMovements'), {
     invoiceId: input.invoiceId,
+    withdrawn,
     paid,
     discount,
     remainingAfter,
