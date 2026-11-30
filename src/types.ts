@@ -80,6 +80,8 @@ export type Visit = {
   price: number
   basePrice?: number
   discountPercent?: number
+  /** خصم بمبلغ ثابت (جنيه) — لو موجود يغلب النسبة في العرض */
+  discountAmount?: number
   paidToday?: number
   notes: string
   createdAt?: number
@@ -98,7 +100,10 @@ export type Service = {
 /** مستند `settings/clinic` — الدكتور بيغيره من صفحة الإعدادات */
 export type ClinicSettings = {
   newPatientFee: number
+  /** نسب خصم جاهزة % */
   discountPresets: number[]
+  /** خصومات بمبلغ ثابت (جنيه) */
+  discountAmountPresets: number[]
   expenseCategories: string[]
   /** أسماء الممرضات — الدكتور بيضيفها، والاستقبال بيختار منها عند كل تسجيل */
   nurses: string[]
@@ -155,12 +160,14 @@ export type MaterialInvoice = {
   by?: string
 }
 
-/** حركة سداد/خصم على فاتورة خامات */
+/** حركة سحب/سداد/خصم على فاتورة خامات — السحب يزوّد الدين، الدفع والخصم ينقصوه */
 export type MaterialMovement = {
   id: string
   invoiceId: string
   dayKey: string
   date: string
+  /** سحب خامات يزيد اللي علينا للمورد */
+  withdrawn: number
   paid: number
   discount: number
   remainingAfter: number

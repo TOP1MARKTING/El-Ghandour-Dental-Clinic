@@ -7,12 +7,15 @@ import { money } from '@/lib/format'
 import { applyDiscount, clampPercent } from '@/lib/pricing'
 import { cn } from '@/lib/utils'
 
+export type DiscountMode = 'percent' | 'amount'
+
 export function useChargeForm(initialTreatment = '') {
   const { data: services = [] } = useServices()
   const isAdmin = useIsAdmin()
   const [treatment, setTreatmentState] = useState(initialTreatment)
   const [price, setPrice] = useState('')
-  const [discount, setDiscount] = useState(0)
+  const [discountMode, setDiscountMode] = useState<DiscountMode>('percent')
+  const [discountValue, setDiscountValue] = useState(0)
   const [paid, setPaid] = useState('')
 
   /** مجموع أسعار الخدمات المختارة في عددها، وهل كلها ليها سعر ثابت */
@@ -46,8 +49,28 @@ export function useChargeForm(initialTreatment = '') {
     : splitReasons(treatment)
         .map((part) => parseReason(part).name)
         .filter((name) => !(services.find((s) => s.name === name)?.price ?? 0))
-  const charge = applyDiscount(Number(effectivePrice || 0), isAdmin ? discount : 0)
+
+  const adminDiscount =
+    isAdmin && discountValue > 0
+      ? discountMode === 'amount'
+        ? { amount: discountValue }
+        : { percent: discountValue }
+      : {}
+  const charge = applyDiscount(Number(effectivePrice || 0), adminDiscount)
   const paidN = Number(paid || 0)
+
+  const setPercentDiscount = (v: number) => {
+    setDiscountMode('percent')
+    setDiscountValue(clampPercent(v))
+  }
+  const setAmountDiscount = (v: number) => {
+    setDiscountMode('amount')
+    setDiscountValue(Math.max(0, Math.round(v)))
+  }
+  const clearDiscount = () => {
+    setDiscountMode('percent')
+    setDiscountValue(0)
+  }
 
   return {
     isAdmin,
@@ -57,8 +80,15 @@ export function useChargeForm(initialTreatment = '') {
     setPrice,
     priceLocked: !isAdmin,
     unpriced,
-    discount: isAdmin ? discount : 0,
-    setDiscount: (v: number) => setDiscount(clampPercent(v)),
+    /** نسبة الخصم — للتوافق مع الحفظ القديم */
+    discount: isAdmin && discountMode === 'percent' ? discountValue : 0,
+    /** مبلغ خصم ثابت بالجنيه */
+    discountFixed: isAdmin && discountMode === 'amount' ? discountValue : 0,
+    discountMode: isAdmin ? discountMode : ('percent' as DiscountMode),
+    setDiscount: setPercentDiscount,
+    setPercentDiscount,
+    setAmountDiscount,
+    clearDiscount,
     paid,
     setPaid,
     paidN,
@@ -93,9 +123,14 @@ export function ChargeFields({
 }) {
   const { charge } = form
   const { settings } = useClinicSettings()
-  const presets = settings.discountPresets
-  const customDiscount = !presets.includes(form.discount)
+  const percentPresets = settings.discountPresets
+  const amountPresets = settings.discountAmountPresets
+  const customPercent =
+    form.discountMode === 'percent' && form.discount > 0 && !percentPresets.includes(form.discount)
+  const customAmount =
+    form.discountMode === 'amount' && form.discountFixed > 0 && !amountPresets.includes(form.discountFixed)
   const priceHint = form.priceLocked ? 'من الأسعار' : undefined
+  const noDiscount = form.discount === 0 && form.discountFixed === 0
 
   return (
     <>
@@ -177,19 +212,21 @@ export function ChargeFields({
           ) : null}
 
           {form.isAdmin ? (
-            <div className="col-span-full flex flex-wrap items-center gap-1.5 text-sm font-semibold">
-              <span className="me-1">خصم</span>
-              <div className="contents">
-                {presets.map((p) => (
+            <div className="col-span-full grid gap-2 text-sm font-semibold">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="me-1">خصم %</span>
+                {percentPresets.map((p) => (
                   <button
-                    key={p}
+                    key={`p-${p}`}
                     type="button"
-                    onClick={() => form.setDiscount(p)}
+                    onClick={() => (p === 0 ? form.clearDiscount() : form.setPercentDiscount(p))}
                     className={cn(
                       'min-h-10 rounded-xl border px-3.5 text-sm font-semibold transition',
-                      form.discount === p
+                      p === 0 && noDiscount
                         ? 'border-primary bg-primary text-primary-foreground'
-                        : 'border-border/80 bg-card hover:border-primary/35',
+                        : form.discountMode === 'percent' && form.discount === p && p > 0
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border/80 bg-card hover:border-primary/35',
                     )}
                   >
                     {p === 0 ? 'بدون' : `${p}%`}
@@ -200,19 +237,57 @@ export function ChargeFields({
                     className={cn(
                       inputClass,
                       'h-10 bg-card pl-8',
-                      customDiscount && form.discount > 0 && 'border-primary',
+                      customPercent && 'border-primary',
                     )}
                     type="number"
                     min="0"
                     max="100"
                     step="1"
                     placeholder="نسبة"
-                    value={customDiscount && form.discount > 0 ? form.discount : ''}
-                    onChange={(e) => form.setDiscount(Number(e.target.value || 0))}
+                    value={customPercent ? form.discount : ''}
+                    onChange={(e) => form.setPercentDiscount(Number(e.target.value || 0))}
                     aria-label="نسبة خصم مخصوصة"
                   />
                   <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
                     %
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="me-1">خصم جنيه</span>
+                {amountPresets.map((a) => (
+                  <button
+                    key={`a-${a}`}
+                    type="button"
+                    onClick={() => form.setAmountDiscount(a)}
+                    className={cn(
+                      'min-h-10 rounded-xl border px-3.5 text-sm font-semibold transition',
+                      form.discountMode === 'amount' && form.discountFixed === a
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border/80 bg-card hover:border-primary/35',
+                    )}
+                  >
+                    {a} ج
+                  </button>
+                ))}
+                <div className="relative w-28">
+                  <input
+                    className={cn(
+                      inputClass,
+                      'h-10 bg-card pl-8',
+                      customAmount && 'border-primary',
+                    )}
+                    type="number"
+                    min="0"
+                    step="1"
+                    placeholder="مبلغ"
+                    value={customAmount ? form.discountFixed : ''}
+                    onChange={(e) => form.setAmountDiscount(Number(e.target.value || 0))}
+                    aria-label="خصم بمبلغ ثابت"
+                  />
+                  <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+                    ج
                   </span>
                 </div>
               </div>

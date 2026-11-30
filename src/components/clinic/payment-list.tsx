@@ -169,11 +169,12 @@ function CancelPaymentButton({ paymentId, amount }: { paymentId: string; amount:
       type="button"
       onClick={() => void run()}
       disabled={cancel.isPending}
-      className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition hover:bg-rose-50 hover:text-destructive disabled:opacity-40"
-      title="إلغاء الدفعة"
+      className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100 disabled:opacity-40"
+      title="إلغاء الدفعة الغلط"
       aria-label="إلغاء الدفعة"
     >
-      <Ban className="size-4" />
+      <Ban className="size-3.5" />
+      إلغاء
     </button>
   )
 }
