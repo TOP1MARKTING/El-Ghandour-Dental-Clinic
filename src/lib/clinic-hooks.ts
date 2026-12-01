@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import {
   addOldBalance,
+  applyPatientDiscount,
   createExpense,
   createPatient,
   createPayment,
@@ -295,6 +296,14 @@ export function useCreateVisit() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: createVisit,
+    onSuccess: (_, input) => refreshClinicData(qc, input.patientId),
+  })
+}
+
+export function useApplyPatientDiscount() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: applyPatientDiscount,
     onSuccess: (_, input) => refreshClinicData(qc, input.patientId),
   })
 }

@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { FormEvent, useState, type ReactNode } from 'react'
 import {
   ArrowRight,
+  BadgePercent,
   CalendarDays,
   CalendarPlus,
   CheckCircle2,
@@ -18,6 +19,8 @@ import { errorText } from '@/lib/api-errors'
 import { dayKey, money, paidAtFromDayKey, withWeekday } from '@/lib/format'
 import { patientBalance } from '@/lib/pricing'
 import {
+  useApplyPatientDiscount,
+  useClinicSettings,
   useCreatePayment,
   useCreateVisit,
   useDeletePatient,
@@ -41,7 +44,7 @@ import {
   formatAppointmentTime,
 } from '@/components/clinic/appointments'
 import { PageSurface } from '@/components/clinic/app-shell'
-import { EmptyState, LoadingSkeleton } from '@/components/clinic/ui'
+import { EmptyState, Field, LoadingSkeleton } from '@/components/clinic/ui'
 import { ChargeFields, useChargeForm } from '@/components/clinic/charge-fields'
 import { areaClass, inputClass } from '@/components/clinic/form-layout'
 import { ToothIcon } from '@/components/clinic/dental-icons'
@@ -301,6 +304,7 @@ function PatientDoctor({ patient: p }: { patient: Patient }) {
 function AccountCard({ patient: p }: { patient: Patient }) {
   const remaining = patientBalance(p)
   const next = useUpcomingPatientAppointments(p.id)[0]
+  const canDiscount = p.total > 0
 
   return (
     <section className="glass rounded-2xl p-4">
@@ -346,6 +350,7 @@ function AccountCard({ patient: p }: { patient: Patient }) {
         </div>
       </dl>
 
+      {canDiscount ? <AccountDiscountDialog patient={p} /> : null}
       <OldBalanceDialog patientId={p.id} patientName={p.name} />
 
       {next ? (
@@ -358,6 +363,198 @@ function AccountCard({ patient: p }: { patient: Patient }) {
 
       {remaining > 0 ? <QuickCollect patientId={p.id} remaining={remaining} patientName={p.name} /> : null}
     </section>
+  )
+}
+
+/** خصم بعد الكشف/الدفع — للدكتور والاستقبال من ملف المريض */
+function AccountDiscountDialog({ patient: p }: { patient: Patient }) {
+  const [open, setOpen] = useState(false)
+  const [mode, setMode] = useState<'amount' | 'percent'>('amount')
+  const [value, setValue] = useState(0)
+  const [note, setNote] = useState('')
+  const apply = useApplyPatientDiscount()
+  const nursePick = useSelectedNurse()
+  const { settings } = useClinicSettings()
+  const { data: visits = [] } = usePatientVisits(p.id)
+  const lastVisit = visits.find((v) => (v.price ?? 0) > 0)
+  const lastPrice = lastVisit?.price ?? 0
+  const amountPresets = settings.discountAmountPresets.filter((a) => a > 0)
+  const percentPresets = settings.discountPresets.filter((a) => a > 0)
+  const preview =
+    mode === 'amount'
+      ? Math.min(value, lastPrice)
+      : Math.min(Math.round((lastPrice * value) / 100), lastPrice)
+
+  const save = async () => {
+    if (!lastVisit || lastPrice <= 0) {
+      toast.error('مفيش علاج على الملف يتخصم منه')
+      return
+    }
+    if (preview <= 0) {
+      toast.error('اختار مبلغ أو نسبة خصم')
+      return
+    }
+    const nurse = requireNurseName(nursePick.nurse, nursePick.nurses)
+    if (!nurse.ok) {
+      toast.error(nurse.error)
+      return
+    }
+    try {
+      const result = await apply.mutateAsync({
+        patientId: p.id,
+        byName: nurse.name,
+        ...(mode === 'amount' ? { amount: value } : { percent: value }),
+        ...(note.trim() ? { note: note.trim() } : {}),
+      })
+      toast.success(
+        result.remaining > 0
+          ? `اتخصم ${money(result.amount)} · الباقي ${money(result.remaining)}`
+          : `اتخصم ${money(result.amount)} · الحساب خالص أو فيه رصيد للجاي ✅`,
+      )
+      setValue(0)
+      setNote('')
+      setMode('amount')
+      setOpen(false)
+    } catch (err) {
+      toast.error(errorText(err, 'حصل خطأ أثناء الخصم'))
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" className="mt-2 h-10 w-full rounded-xl text-sm">
+          <BadgePercent className="size-4" />
+          خصم على الحساب
+        </Button>
+      </DialogTrigger>
+      <DialogContent dir="rtl" className="rounded-3xl">
+        <DialogHeader className="text-right">
+          <DialogTitle>خصم — {p.name}</DialogTitle>
+          <DialogDescription>
+            بعد الكشف أو الدفع عادي. الخصم بيتطبق على آخر علاج
+            {lastPrice > 0 ? ` (${money(lastPrice)})` : ''}.
+          </DialogDescription>
+        </DialogHeader>
+
+        {!lastVisit ? (
+          <p className="rounded-xl bg-warning/10 px-3 py-2 text-sm font-semibold text-warning">
+            مفيش علاج متسجل يتخصم منه — سجّل علاج الأول.
+          </p>
+        ) : (
+          <div className="grid gap-3">
+            <NursePicker value={nursePick.nurse} onChange={nursePick.setNurse} nurses={nursePick.nurses} />
+
+            <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
+              <span className="me-1">جنيه</span>
+              {amountPresets.map((a) => (
+                <button
+                  key={`a-${a}`}
+                  type="button"
+                  onClick={() => {
+                    setMode('amount')
+                    setValue(a)
+                  }}
+                  className={cn(
+                    'min-h-10 rounded-xl border px-3.5 text-sm font-semibold transition',
+                    mode === 'amount' && value === a
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border/80 bg-card hover:border-primary/35',
+                  )}
+                >
+                  {a} ج
+                </button>
+              ))}
+              <div className="relative w-28">
+                <input
+                  className={cn(inputClass, 'h-10 bg-card pl-8')}
+                  type="number"
+                  min="0"
+                  step="1"
+                  placeholder="مبلغ"
+                  value={mode === 'amount' && value > 0 && !amountPresets.includes(value) ? value : ''}
+                  onChange={(e) => {
+                    setMode('amount')
+                    setValue(Number(e.target.value || 0))
+                  }}
+                  aria-label="خصم بمبلغ"
+                />
+                <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+                  ج
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
+              <span className="me-1">نسبة</span>
+              {percentPresets.map((pct) => (
+                <button
+                  key={`p-${pct}`}
+                  type="button"
+                  onClick={() => {
+                    setMode('percent')
+                    setValue(pct)
+                  }}
+                  className={cn(
+                    'min-h-10 rounded-xl border px-3.5 text-sm font-semibold transition',
+                    mode === 'percent' && value === pct
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border/80 bg-card hover:border-primary/35',
+                  )}
+                >
+                  {pct}%
+                </button>
+              ))}
+              <div className="relative w-24">
+                <input
+                  className={cn(inputClass, 'h-10 bg-card pl-8')}
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  placeholder="نسبة"
+                  value={mode === 'percent' && value > 0 && !percentPresets.includes(value) ? value : ''}
+                  onChange={(e) => {
+                    setMode('percent')
+                    setValue(Number(e.target.value || 0))
+                  }}
+                  aria-label="خصم بنسبة"
+                />
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                  %
+                </span>
+              </div>
+            </div>
+
+            <Field dense label="ملاحظة" hint="اختياري">
+              <input
+                className={inputClass}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="مثلاً: خصم بعد الدفع"
+              />
+            </Field>
+
+            <div className="flex items-center justify-between rounded-xl border border-border/70 bg-muted/30 px-3 py-2 text-sm font-semibold">
+              <span className="text-muted-foreground">هيتعمل خصم</span>
+              <span className="font-display text-primary">{preview > 0 ? money(preview) : '—'}</span>
+            </div>
+          </div>
+        )}
+
+        <DialogFooter className="gap-2 sm:flex-row-reverse">
+          <Button
+            onClick={() => void save()}
+            disabled={apply.isPending || !nursePick.ready || !lastVisit || preview <= 0}
+          >
+            {apply.isPending ? 'جاري...' : 'تطبيق الخصم'}
+          </Button>
+          <DialogClose asChild>
+            <Button variant="outline">إلغاء</Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 

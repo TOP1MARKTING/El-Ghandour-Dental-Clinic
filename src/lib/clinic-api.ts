@@ -26,6 +26,7 @@ import { getAuthClient, getDb } from '@/lib/backend'
 import { addDays, dayKey, formatArabicDate, formatArabicDateTime, formatClock, monthKey, relativeDayLabel } from '@/lib/format'
 import {
   applyDiscount,
+  clampPercent,
   DEFAULT_SETTINGS,
   FIXED_EXPENSE_CATEGORIES,
   NEW_PATIENT_FEE_NAME,
@@ -495,6 +496,73 @@ export async function listPayments(sinceMs?: number) {
   return snap.docs
     .map((d) => mapPayment(d.id, d.data()))
     .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
+}
+
+/**
+ * خصم رجعي من ملف المريض بعد الكشف/الدفع — يقلّل سعر آخر علاج والإجمالي.
+ * لو المريض كان دافع كامل، الزيادة بتتساب رصيد للجلسة الجاية (الباقي = صفر).
+ */
+export async function applyPatientDiscount(input: {
+  patientId: string
+  /** خصم بمبلغ ثابت (جنيه) */
+  amount?: number
+  /** أو نسبة من سعر آخر علاج */
+  percent?: number
+  note?: string
+  byName: string
+}) {
+  const byName = requireByName(input.byName)
+  const db = getDb()
+  const visits = await listVisitsForPatient(input.patientId)
+  const target = visits.find((v) => (v.price ?? 0) > 0)
+  if (!target) throw new Error('مفيش علاج على الملف يتخصم منه')
+
+  let applied = 0
+  let remaining = 0
+
+  await runTransaction(db, async (tx) => {
+    const patientRef = doc(db, 'patients', input.patientId)
+    const visitRef = doc(db, 'visits', target.id)
+    const [patientSnap, visitSnap] = await Promise.all([tx.get(patientRef), tx.get(visitRef)])
+    if (!patientSnap.exists()) throw new Error('المريض غير موجود')
+    if (!visitSnap.exists()) throw new Error('العلاج مش موجود')
+
+    const patient = mapPatient(patientSnap.id, patientSnap.data())
+    const v = visitSnap.data()
+    const price = Math.max(0, Math.round(Number(v['price'] ?? 0)))
+    if (price <= 0) throw new Error('مفيش مبلغ يتخصم منه على آخر علاج')
+
+    const fixed = Math.max(0, Math.round(input.amount ?? 0))
+    const percent = clampPercent(input.percent ?? 0)
+    let discount = fixed > 0 ? fixed : Math.round((price * percent) / 100)
+    if (discount <= 0) throw new Error('أدخل خصم صحيح (مبلغ أو نسبة)')
+    discount = Math.min(discount, price, Math.max(0, patient.total))
+
+    const prevDiscount = Math.max(0, Math.round(Number(v['discountAmount'] ?? 0)))
+    const note = input.note?.trim() ?? ''
+    const prevNotes = String(v['notes'] ?? '').trim()
+    const discountNote = `خصم لاحق ${discount.toLocaleString('en-EG')} ج`
+    const notes = [prevNotes, note || discountNote].filter(Boolean).join(' · ')
+
+    tx.update(visitRef, {
+      price: price - discount,
+      discountAmount: prevDiscount + discount,
+      notes,
+      ...touch(),
+      updatedByName: byName,
+    })
+
+    const newTotal = Math.max(0, patient.total - discount)
+    tx.update(patientRef, {
+      ...touch(),
+      total: newTotal,
+    })
+
+    applied = discount
+    remaining = Math.max(0, newTotal - patient.paid)
+  })
+
+  return { amount: applied, remaining, visitId: target.id }
 }
 
 export async function createPayment(input: {
