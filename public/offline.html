@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#2563eb" />
+    <title>مفيش إنترنت — عيادة الغندور</title>
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 1.5rem;
+        font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+        background: #f3f6fb;
+        color: #1e293b;
+        text-align: center;
+      }
+      .card {
+        max-width: 22rem;
+        width: 100%;
+        padding: 1.75rem 1.25rem;
+        border-radius: 1.25rem;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 8px 24px -12px rgb(30 41 59 / 0.18);
+      }
+      .mark {
+        width: 3.5rem;
+        height: 3.5rem;
+        margin: 0 auto 1rem;
+        border-radius: 1rem;
+        background: #2563eb;
+        display: grid;
+        place-items: center;
+        color: #fff;
+        font-size: 1.5rem;
+        font-weight: 700;
+      }
+      h1 {
+        margin: 0 0 0.5rem;
+        font-size: 1.25rem;
+        font-weight: 700;
+      }
+      p {
+        margin: 0;
+        font-size: 0.95rem;
+        line-height: 1.7;
+        color: #64748b;
+      }
+      button {
+        margin-top: 1.25rem;
+        width: 100%;
+        border: 0;
+        border-radius: 0.85rem;
+        padding: 0.75rem 1rem;
+        background: #2563eb;
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="mark" aria-hidden="true">غ</div>
+      <h1>مفيش اتصال بالإنترنت</h1>
+      <p>
+        نظام العيادة محتاج إنترنت عشان يشتغل (تسجيل الدخول وبيانات المرضى). وصّل النت وجرّب تاني.
+      </p>
+      <button type="button" onclick="location.reload()">حاول تاني</button>
+    </div>
+  </body>
+</html>
