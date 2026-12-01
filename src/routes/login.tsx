@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button'
 import { Field } from '@/components/clinic/ui'
 import { inputClass } from '@/components/clinic/form-layout'
 import { useAuth } from '@/lib/auth-context'
-import { InstallAppButton } from '@/components/clinic/install-app-button'
 import { ToothIcon } from '@/components/clinic/dental-icons'
 
 export const Route = createFileRoute('/login')({
@@ -139,10 +138,6 @@ function Login() {
               )}
             </Button>
           </form>
-
-          <div className="mt-4 border-t border-border/70 pt-4">
-            <InstallAppButton />
-          </div>
         </section>
 
       </main>
