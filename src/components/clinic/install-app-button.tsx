@@ -6,7 +6,6 @@ import { cn } from '@/lib/utils'
 /** زر تحميل التطبيق على صفحة الدخول — أندرويد APK، وآيفون إضافة للشاشة الرئيسية، وخانة للكمبيوتر */
 export function InstallAppButton({ className }: { className?: string }) {
   const [iosHelp, setIosHelp] = useState(false)
-  const [androidHelp, setAndroidHelp] = useState(false)
 
   return (
     <div className={cn('grid gap-1.5', className)}>
@@ -17,7 +16,6 @@ export function InstallAppButton({ className }: { className?: string }) {
             type="button"
             variant="outline"
             className="h-8 w-full gap-1 rounded-md border-primary/30 bg-primary/5 px-1.5 text-[11px] font-semibold text-primary hover:bg-primary/10"
-            onClick={() => setAndroidHelp((v) => !v)}
           >
             <Download className="size-3 shrink-0" />
             تطبيق أندرويد
@@ -33,12 +31,6 @@ export function InstallAppButton({ className }: { className?: string }) {
           تطبيق آيفون
         </Button>
       </div>
-
-      {androidHelp ? (
-        <p className="text-center text-[10px] font-semibold text-muted-foreground">
-          بينزّل ملف APK وتثبّته على الموبايل زي أي تطبيق
-        </p>
-      ) : null}
 
       {iosHelp ? (
         <ol className="rounded-lg border border-border/70 bg-muted/40 px-2.5 py-1.5 text-start text-[10px] font-semibold leading-4.5 text-muted-foreground">

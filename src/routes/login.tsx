@@ -59,26 +59,26 @@ function Login() {
       dir="rtl"
       className="login-dental relative h-dvh overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
     >
-      <div className="relative flex h-full flex-col overflow-y-auto">
-        <div className="relative h-48 shrink-0 overflow-hidden sm:h-56 lg:hidden [@media(max-height:700px)]:hidden">
+      <div className="relative flex h-full flex-col overflow-hidden">
+        <div className="relative h-28 shrink-0 overflow-hidden sm:h-36 lg:hidden [@media(max-height:700px)]:hidden">
           <img src="/login-clinic.jpg" alt="عيادة أسنان" className="size-full object-cover object-[center_65%]" />
           <div className="absolute inset-0 bg-gradient-to-t from-[var(--background)] via-[var(--background)]/10 to-blue-950/25" />
         </div>
 
-        <div className="flex flex-1 flex-col items-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-8">
-      <main className="animate-rise relative -mt-14 w-full max-w-[400px] lg:my-auto lg:py-8 [@media(max-height:700px)]:mt-6">
-        <div className="mb-5 text-center [@media(max-height:640px)]:mb-3">
-          <span className="surface-ink mx-auto grid size-16 place-items-center rounded-2xl text-white shadow-clinic ring-4 ring-[var(--background)] [@media(max-height:640px)]:size-12">
-            <ToothIcon className="size-8 [@media(max-height:640px)]:size-6" strokeWidth={1.5} />
+        <div className="flex flex-1 flex-col items-center px-4 pb-2 sm:px-8">
+      <main className="animate-rise relative -mt-8 w-full max-w-[400px] lg:my-auto lg:py-8 [@media(max-height:700px)]:mt-6">
+        <div className="mb-3 text-center [@media(max-height:640px)]:mb-2">
+          <span className="surface-ink mx-auto grid size-12 place-items-center rounded-xl text-white shadow-clinic ring-4 ring-[var(--background)] [@media(max-height:640px)]:size-10">
+            <ToothIcon className="size-6 [@media(max-height:640px)]:size-5" strokeWidth={1.5} />
           </span>
-          <h1 className="mt-4 text-[1.75rem] font-bold leading-tight text-foreground [@media(max-height:640px)]:mt-2 [@media(max-height:640px)]:text-2xl">
+          <h1 className="mt-2 text-2xl font-bold leading-tight text-foreground [@media(max-height:640px)]:text-xl">
             عيادة الغندور
           </h1>
-          <p className="mt-1 text-base font-semibold text-primary [@media(max-height:640px)]:text-sm">للأسنان والتجميل</p>
+          <p className="mt-0.5 text-sm font-semibold text-primary [@media(max-height:640px)]:text-xs">للأسنان والتجميل</p>
         </div>
 
-        <section className="rounded-2xl border border-border bg-card p-6 shadow-clinic sm:p-7 [@media(max-height:640px)]:p-5">
-          <div className="mb-5 flex items-center justify-between gap-3 [@media(max-height:640px)]:mb-3">
+        <section className="rounded-2xl border border-border bg-card p-4 shadow-clinic sm:p-5 [@media(max-height:640px)]:p-4">
+          <div className="mb-3 flex items-center justify-between gap-3 [@media(max-height:640px)]:mb-2">
             <div>
               <h2 className="text-lg font-bold">تسجيل الدخول</h2>
               <p className="mt-0.5 text-sm text-muted-foreground">ادخل بحساب العيادة</p>
@@ -89,13 +89,13 @@ function Login() {
             </span>
           </div>
 
-          <form onSubmit={submit} className="space-y-4 [@media(max-height:640px)]:space-y-3">
+          <form onSubmit={submit} className="space-y-3 [@media(max-height:640px)]:space-y-2.5">
             <Field dense label="البريد الإلكتروني">
               <div className="relative">
                 <Mail className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <input
                   name="email"
-                  className={`${inputClass} h-11 pr-11`}
+                  className={`${inputClass} h-10 pr-11`}
                   type="email"
                   required
                   autoComplete="username"
@@ -110,7 +110,7 @@ function Login() {
                 <LockKeyhole className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <input
                   name="password"
-                  className={`${inputClass} h-11 px-11`}
+                  className={`${inputClass} h-10 px-11`}
                   type={showPassword ? 'text' : 'password'}
                   required
                   autoComplete="current-password"
@@ -120,7 +120,7 @@ function Login() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute left-2 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                  className="absolute left-2 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-xl text-muted-foreground transition hover:bg-muted hover:text-foreground"
                   aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
                 >
                   {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -128,7 +128,7 @@ function Login() {
               </div>
             </Field>
 
-            <Button type="submit" size="lg" className="surface-ink mt-1 h-12 w-full text-base shadow-clinic" disabled={loading}>
+            <Button type="submit" size="lg" className="surface-ink mt-1 h-10 w-full text-sm shadow-clinic" disabled={loading}>
               {loading ? (
                 <>
                   <LoaderCircle className="animate-spin" />
@@ -140,26 +140,26 @@ function Login() {
             </Button>
           </form>
 
-          <div className="mt-4 border-t border-border/70 pt-4">
+          <div className="mt-3 border-t border-border/70 pt-3">
             <InstallAppButton />
           </div>
         </section>
 
       </main>
 
-        <footer className="mt-auto flex shrink-0 justify-center pt-5 lg:mt-0">
+        <footer className="mt-3 flex shrink-0 justify-center lg:mt-0">
           <a
             href="https://www.top1markting.com/"
             target="_blank"
             rel="noopener noreferrer"
-            className="group inline-flex items-center gap-2.5 rounded-full border border-[#0a2a5e]/15 bg-white py-1.5 pe-3 ps-2 text-sm text-muted-foreground shadow-clinic transition hover:-translate-y-0.5 hover:border-[#f5a623]/60 hover:shadow-md"
+            className="group inline-flex items-center gap-2 rounded-full border border-[#0a2a5e]/15 bg-white py-1 pe-2.5 ps-1.5 text-sm text-muted-foreground shadow-clinic transition hover:-translate-y-0.5 hover:border-[#f5a623]/60 hover:shadow-md"
           >
-            <img src="/top1markting-mark.png" alt="Top1Markting" className="h-7 w-auto" />
+            <img src="/top1markting-mark.png" alt="Top1Markting" className="h-6 w-auto" />
             <span>تنفيذ</span>
-            <span dir="ltr" className="text-[15px] font-extrabold text-[#0a2a5e]">
+            <span dir="ltr" className="text-sm font-extrabold text-[#0a2a5e]">
               Top<span className="text-[#f5a623]">1</span>Markting
             </span>
-            <ExternalLink className="size-3.5 text-muted-foreground transition group-hover:text-[#f5a623]" />
+            <ExternalLink className="size-3 text-muted-foreground transition group-hover:text-[#f5a623]" />
           </a>
         </footer>
         </div>
