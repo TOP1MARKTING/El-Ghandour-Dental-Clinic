@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, Download, Monitor, Share } from 'lucide-react'
+import { Check, Download, Monitor, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -12,7 +12,7 @@ interface NavigatorStandalone extends Navigator {
   standalone?: boolean
 }
 
-/** زر تحميل التطبيق على صفحة الدخول — أندرويد (تثبيت تلقائي أو APK)، وآيفون إضافة للشاشة الرئيسية، وخانة للكمبيوتر */
+/** زر تحميل التطبيق على صفحة الدخول — أندرويد (تثبيت تلقائي أو APK)، وآيفون إضافة أيقونة للشاشة الرئيسية، وخانة للكمبيوتر */
 export function InstallAppButton({ className }: { className?: string }) {
   const [iosHelp, setIosHelp] = useState(false)
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
@@ -22,10 +22,13 @@ export function InstallAppButton({ className }: { className?: string }) {
 
   useEffect(() => {
     const nav = window.navigator as NavigatorStandalone
-    setIsStandalone(
-      window.matchMedia('(display-mode: standalone)').matches || nav.standalone === true,
-    )
-    setIos(/iphone|ipad|ipod/i.test(nav.userAgent))
+    const standalone =
+      window.matchMedia('(display-mode: standalone)').matches || nav.standalone === true
+    const isIos = /iphone|ipad|ipod/i.test(nav.userAgent)
+    setIsStandalone(standalone)
+    setIos(isIos)
+    // على الآيفون الخطوات تظهر لوحدها: آبل ما بتسمحش بإضافة تلقائية، فدي أقرب تجربة ممكنة
+    if (isIos && !standalone) setIosHelp(true)
 
     const onBeforeInstall = (e: Event) => {
       e.preventDefault()
@@ -83,8 +86,8 @@ export function InstallAppButton({ className }: { className?: string }) {
             if (!isStandalone) setIosHelp((v) => !v)
           }}
         >
-          {isStandalone ? <Check className="size-3 shrink-0" /> : <Share className="size-3 shrink-0" />}
-          {isStandalone ? 'متثبّت ✔' : 'تطبيق آيفون'}
+          {isStandalone ? <Check className="size-3 shrink-0" /> : <Plus className="size-3 shrink-0" />}
+          {isStandalone ? 'متثبّت ✔' : 'إضافة للشاشة الرئيسية'}
         </Button>
       </div>
 
