@@ -87,7 +87,7 @@ export function InstallAppButton({ className }: { className?: string }) {
           }}
         >
           {isStandalone ? <Check className="size-3 shrink-0" /> : <Plus className="size-3 shrink-0" />}
-          {isStandalone ? 'متثبّت ✔' : 'إضافة للشاشة الرئيسية'}
+          {isStandalone ? 'متثبّت ✔' : 'تطبيق آيفون'}
         </Button>
       </div>
 
