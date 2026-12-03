@@ -326,7 +326,7 @@ function OldBalance({
         <button
           type="button"
           onClick={() => setOldPaid(String(remaining))}
-          className="absolute left-1.5 top-1/2 h-8 -translate-y-1/2 rounded-lg bg-primary/10 px-2.5 text-xs font-semibold text-primary"
+          className="absolute left-1.5 top-1/2 h-10 -translate-y-1/2 rounded-lg bg-primary/10 px-2.5 text-xs font-semibold text-primary"
         >
           الكل
         </button>

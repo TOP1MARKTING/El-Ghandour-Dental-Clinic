@@ -151,7 +151,7 @@ export function ChargeFields({
       </Field>
 
       <div className={cn('col-span-full rounded-2xl border border-border/70 bg-muted/25 p-2.5', panelClassName)}>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
           <Field dense label="الإجمالي" {...(priceHint ? { hint: priceHint } : {})}>
             <input
               className={cn(
@@ -189,7 +189,7 @@ export function ChargeFields({
                 <button
                   type="button"
                   onClick={() => form.setPaid(String(charge.final))}
-                  className="absolute left-1.5 top-1/2 h-8 -translate-y-1/2 rounded-xl bg-primary/10 px-2.5 text-xs font-semibold text-primary"
+                  className="absolute left-1.5 top-1/2 h-10 -translate-y-1/2 rounded-xl bg-primary/10 px-2.5 text-xs font-semibold text-primary"
                   title="دفع كامل"
                 >
                   الكل
@@ -315,7 +315,7 @@ function Stat({
       <span className="truncate text-muted-foreground">{label}</span>
       <div
         className={cn(
-          'font-display flex h-11 items-center justify-center gap-1.5 truncate rounded-xl border border-border/70 bg-card px-2 sm:h-10',
+          'font-display flex min-h-11 flex-wrap items-center justify-center gap-1 rounded-xl border border-border/70 bg-card px-2 py-1 text-center leading-tight',
           tone,
         )}
       >

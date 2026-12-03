@@ -59,8 +59,8 @@ export function BackupGate({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div dir="rtl" className="grid min-h-dvh place-items-center bg-scene px-4">
-      <div className="w-full max-w-lg rounded-3xl border border-destructive/30 bg-card p-6 shadow-clinic sm:p-8">
+    <div dir="rtl" className="flex min-h-dvh overflow-y-auto bg-scene px-4 py-6">
+      <div className="m-auto w-full max-w-lg rounded-3xl border border-destructive/30 bg-card p-6 shadow-clinic sm:p-8">
         <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-destructive/10 text-destructive">
           <ShieldAlert className="size-7" />
         </span>

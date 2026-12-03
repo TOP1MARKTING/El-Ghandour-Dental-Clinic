@@ -7,6 +7,7 @@ import { Field } from '@/components/clinic/ui'
 import { inputClass } from '@/components/clinic/form-layout'
 import { useAuth } from '@/lib/auth-context'
 import { ToothIcon } from '@/components/clinic/dental-icons'
+import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/login')({
   head: () => ({
@@ -36,7 +37,7 @@ function Login() {
     if (!email || !password || loading) return
     setLoading(true)
     try {
-      await login(email, password)
+     await login(email, password)
       toast.success('تم تسجيل الدخول ✅')
       void navigate({ to: '/', replace: true })
     } catch (err) {
@@ -56,16 +57,16 @@ function Login() {
   return (
     <div
       dir="rtl"
-      className="login-dental relative h-dvh overflow-hidden lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
+      className="login-dental relative min-h-dvh overflow-x-clip lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
     >
-      <div className="relative flex h-full flex-col overflow-hidden">
+      <div className="relative flex min-h-dvh flex-col lg:h-full">
         <div className="relative h-28 shrink-0 overflow-hidden sm:h-36 lg:hidden [@media(max-height:700px)]:hidden">
           <img src="/login-clinic.jpg" alt="عيادة أسنان" className="size-full object-cover object-[center_65%]" />
           <div className="absolute inset-0 bg-gradient-to-t from-[var(--background)] via-[var(--background)]/10 to-blue-950/25" />
         </div>
 
-        <div className="flex flex-1 flex-col items-center justify-center px-4 pb-2 sm:px-8">
-      <main className="animate-rise relative w-full max-w-[400px]">
+        <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-4 pb-2 sm:px-8">
+      <main className="animate-rise relative my-auto w-full max-w-[400px]">
         <div className="mb-3 text-center [@media(max-height:640px)]:mb-2">
           <span className="surface-ink mx-auto grid size-12 place-items-center rounded-xl text-white shadow-clinic ring-4 ring-[var(--background)] [@media(max-height:640px)]:size-10">
             <ToothIcon className="size-6 [@media(max-height:640px)]:size-5" strokeWidth={1.5} />
@@ -94,7 +95,7 @@ function Login() {
                 <Mail className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <input
                   name="email"
-                  className={`${inputClass} h-10 pr-11`}
+                  className={cn(inputClass, 'h-10 pr-11')}
                   type="email"
                   required
                   autoComplete="username"
@@ -109,7 +110,7 @@ function Login() {
                 <LockKeyhole className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <input
                   name="password"
-                  className={`${inputClass} h-10 px-11`}
+                  className={cn(inputClass, 'h-10 px-11')}
                   type={showPassword ? 'text' : 'password'}
                   required
                   autoComplete="current-password"

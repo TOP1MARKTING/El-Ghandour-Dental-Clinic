@@ -233,7 +233,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <LogOut className="size-[18px]" />
             </button>
           </div>
-        </aside>
+  </aside>
 
         <main
           className={cn(
