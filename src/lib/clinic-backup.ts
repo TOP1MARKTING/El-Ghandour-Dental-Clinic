@@ -1,4 +1,4 @@
-import ExcelJS from 'exceljs'
+import type ExcelJS from 'exceljs'
 import { monthKey } from '@/lib/format'
 import type { ClinicAppointment, Expense, Patient, Payment, Service, Visit } from '@/types'
 
@@ -31,7 +31,9 @@ export async function buildClinicWorkbook(input: {
   appointments: ClinicAppointment[]
   services: Service[]
 }) {
-  const wb = new ExcelJS.Workbook()
+  // تحميل كسول عشان المكتبة ما تبطّئش فتح الموقع والتطبيقات
+  const { default: ExcelJSModule } = await import('exceljs')
+  const wb = new ExcelJSModule.Workbook()
   wb.creator = 'عيادة الغندور'
   wb.created = new Date()
   const patientName = new Map(input.patients.map((p) => [p.id, p.name]))
