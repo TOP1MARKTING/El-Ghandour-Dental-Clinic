@@ -64,8 +64,8 @@ function Login() {
           <div className="absolute inset-0 bg-gradient-to-t from-[var(--background)] via-[var(--background)]/10 to-blue-950/25" />
         </div>
 
-        <div className="flex flex-1 flex-col items-center px-4 pb-2 sm:px-8">
-      <main className="animate-rise relative -mt-8 w-full max-w-[400px] lg:my-auto lg:py-8 [@media(max-height:700px)]:mt-6">
+        <div className="flex flex-1 flex-col items-center justify-center px-4 pb-2 sm:px-8">
+      <main className="animate-rise relative w-full max-w-[400px]">
         <div className="mb-3 text-center [@media(max-height:640px)]:mb-2">
           <span className="surface-ink mx-auto grid size-12 place-items-center rounded-xl text-white shadow-clinic ring-4 ring-[var(--background)] [@media(max-height:640px)]:size-10">
             <ToothIcon className="size-6 [@media(max-height:640px)]:size-5" strokeWidth={1.5} />
@@ -142,7 +142,7 @@ function Login() {
 
       </main>
 
-        <footer className="mt-3 flex shrink-0 justify-center lg:mt-0">
+        <footer className="mt-4 flex shrink-0 justify-center">
           <a
             href="https://www.top1markting.com/"
             target="_blank"
