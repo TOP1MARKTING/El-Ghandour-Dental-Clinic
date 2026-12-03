@@ -1,38 +1,94 @@
-import { useState } from 'react'
-import { Download, Monitor, Share } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Check, Download, Monitor, Share } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-/** زر تحميل التطبيق على صفحة الدخول — أندرويد APK، وآيفون إضافة للشاشة الرئيسية، وخانة للكمبيوتر */
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
+}
+
+interface NavigatorStandalone extends Navigator {
+  standalone?: boolean
+}
+
+/** زر تحميل التطبيق على صفحة الدخول — أندرويد (تثبيت تلقائي أو APK)، وآيفون إضافة للشاشة الرئيسية، وخانة للكمبيوتر */
 export function InstallAppButton({ className }: { className?: string }) {
   const [iosHelp, setIosHelp] = useState(false)
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
+  // standalone / already installed: على الآيفون التطبيق بيتفتح بملء الشاشة من غير شريط المتصفح
+  const [isStandalone, setIsStandalone] = useState(false)
+  const [ios, setIos] = useState(false)
+
+  useEffect(() => {
+    const nav = window.navigator as NavigatorStandalone
+    setIsStandalone(
+      window.matchMedia('(display-mode: standalone)').matches || nav.standalone === true,
+    )
+    setIos(/iphone|ipad|ipod/i.test(nav.userAgent))
+
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault()
+      setDeferredPrompt(e as BeforeInstallPromptEvent)
+    }
+    const onInstalled = () => {
+      setIsStandalone(true)
+      setDeferredPrompt(null)
+    }
+
+    window.addEventListener('beforeinstallprompt', onBeforeInstall)
+    window.addEventListener('appinstalled', onInstalled)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall)
+      window.removeEventListener('appinstalled', onInstalled)
+    }
+  }, [])
+
+  const installAndroid = async () => {
+    if (deferredPrompt) {
+      await deferredPrompt.prompt()
+      await deferredPrompt.userChoice
+      setDeferredPrompt(null)
+    }
+  }
+
+  const androidButton = (
+    <Button
+      type="button"
+      variant="outline"
+      className="h-8 w-full gap-1 rounded-md border-primary/30 bg-primary/5 px-1.5 text-[11px] font-semibold text-primary hover:bg-primary/10"
+      onClick={deferredPrompt ? installAndroid : undefined}
+    >
+      <Download className="size-3 shrink-0" />
+      {isStandalone ? 'متثبّت بالفعل' : deferredPrompt ? 'تثبيت التطبيق' : 'تطبيق أندرويد'}
+    </Button>
+  )
 
   return (
     <div className={cn('grid gap-1.5', className)}>
       {/* زرارين صغيرين جنب بعض */}
       <div className="grid grid-cols-2 gap-1.5">
-        <a href="/downloads/el-ghandour-clinic.apk" download="el-ghandour-clinic.apk">
-          <Button
-            type="button"
-            variant="outline"
-            className="h-8 w-full gap-1 rounded-md border-primary/30 bg-primary/5 px-1.5 text-[11px] font-semibold text-primary hover:bg-primary/10"
-          >
-            <Download className="size-3 shrink-0" />
-            تطبيق أندرويد
-          </Button>
-        </a>
+        {deferredPrompt || isStandalone ? (
+          androidButton
+        ) : (
+          <a href="/downloads/el-ghandour-clinic.apk" download="el-ghandour-clinic.apk">
+            {androidButton}
+          </a>
+        )}
         <Button
           type="button"
           variant="outline"
           className="h-8 w-full gap-1 rounded-md border-sky-300/50 bg-sky-50 px-1.5 text-[11px] font-semibold text-sky-700 hover:bg-sky-100"
-          onClick={() => setIosHelp((v) => !v)}
+          onClick={() => {
+            if (!isStandalone) setIosHelp((v) => !v)
+          }}
         >
-          <Share className="size-3 shrink-0" />
-          تطبيق آيفون
+          {isStandalone ? <Check className="size-3 shrink-0" /> : <Share className="size-3 shrink-0" />}
+          {isStandalone ? 'متثبّت ✔' : 'تطبيق آيفون'}
         </Button>
       </div>
 
-      {iosHelp ? (
+      {ios && iosHelp && !isStandalone ? (
         <ol className="rounded-lg border border-border/70 bg-muted/40 px-2.5 py-1.5 text-start text-[10px] font-semibold leading-4.5 text-muted-foreground">
           <li>1) افتح الموقع من Safari على الآيفون</li>
           <li>2) دوس على زر المشاركة (□↑)</li>
