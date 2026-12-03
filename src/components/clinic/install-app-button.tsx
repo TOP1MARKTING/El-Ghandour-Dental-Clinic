@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Download, Share } from 'lucide-react'
+import { Download, Monitor, Share } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-/** زر تحميل التطبيق على صفحة الدخول — أندرويد APK، وآيفون إضافة للشاشة الرئيسية */
+/** زر تحميل التطبيق على صفحة الدخول — أندرويد APK، وآيفون إضافة للشاشة الرئيسية، وخانة للكمبيوتر */
 export function InstallAppButton({ className }: { className?: string }) {
   const [iosHelp, setIosHelp] = useState(false)
   const [androidHelp, setAndroidHelp] = useState(false)
@@ -44,6 +44,27 @@ export function InstallAppButton({ className }: { className?: string }) {
           <li>4) دوس «إضافة» — هتظهر أيقونة الغندور وتفتح من غير شريط المتصفح</li>
         </ol>
       ) : null}
+
+      {/* خانة الكمبيوتر — تحميل APK من الجهاز ونقله للموبايل */}
+      <div className="grid gap-1.5 rounded-xl border border-border/70 bg-muted/30 p-3">
+        <p className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+          <Monitor className="size-3.5 text-primary" />
+          للكمبيوتر
+        </p>
+        <a
+          href="/downloads/el-ghandour-clinic.apk"
+          download="el-ghandour-clinic.apk"
+          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
+        >
+          <Download className="size-3.5" />
+          تحميل التطبيق على الكمبيوتر
+        </a>
+        <ol className="grid list-decimal gap-0.5 pr-5 text-start text-[11px] font-semibold leading-5 text-muted-foreground">
+          <li>هتلاقي الملف في Downloads</li>
+          <li>انقله لواتساب أو USB أو Drive</li>
+          <li>من الموبايل ثبّته على طول</li>
+        </ol>
+      </div>
     </div>
   )
 }
