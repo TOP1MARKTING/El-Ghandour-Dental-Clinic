@@ -40,3 +40,17 @@ firestore.indexes.json
 # Server secrets
 .env
 .env.*
+
+# Android / Capacitor build outputs
+android/.gradle
+android/app/build
+android/build
+android/captures
+android/local.properties
+*.apk
+*.aab
+!release/.gitkeep
+
+# Windows desktop app build outputs (Electron)
+release/pc/
+node_modules/.cache/electron-builder/
