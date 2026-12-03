@@ -55,9 +55,17 @@ export function InstallAppButton({ className }: { className?: string }) {
         <div className="min-w-0 flex-1 leading-tight">
           <p className="text-xs font-bold text-foreground">تطبيق الكمبيوتر</p>
           <p className="text-[10px] font-semibold text-muted-foreground">
-            مثبّت <span dir="ltr" className="font-bold text-foreground">release/pc/ElGhandour-clinic-setup.exe</span> في المشروع — شغّله وثبّته وافتحه كأي تطبيق
+            ينزّل ملف التثبيت (exe) ويتثبّت على الجهاز كأي تطبيق
           </p>
         </div>
+        <a
+          href="/downloads/pc/ElGhandour-clinic-setup.exe"
+          download="ElGhandour-clinic-setup.exe"
+          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-primary px-2.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90"
+        >
+          <Download className="size-3.5" />
+          تحميل
+        </a>
       </div>
     </div>
   )
