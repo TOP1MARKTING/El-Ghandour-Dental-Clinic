@@ -49,24 +49,17 @@ export function InstallAppButton({ className }: { className?: string }) {
         </ol>
       ) : null}
 
-      {/* خانة الكمبيوتر — تطبيق ويندوز جاهز على هذا الجهاز */}
-      <div className="flex items-center gap-2 rounded-xl border border-border/70 bg-muted/30 px-2.5 py-2">
-        <Monitor className="size-4 shrink-0 text-primary" />
-        <div className="min-w-0 flex-1 leading-tight">
-          <p className="text-xs font-bold text-foreground">تطبيق الكمبيوتر</p>
-          <p className="text-[10px] font-semibold text-muted-foreground">
-            ينزّل ملف التثبيت (exe) ويتثبّت على الجهاز كأي تطبيق
-          </p>
-        </div>
-        <a
-          href="/downloads/pc/ElGhandour-clinic-setup.exe"
-          download="ElGhandour-clinic-setup.exe"
-          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-primary px-2.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90"
+      {/* زرار الكمبيوتر — زي الأندرويد والآيفون بس تحتهم */}
+      <a href="/downloads/pc/ElGhandour-clinic-setup.exe" download="ElGhandour-clinic-setup.exe">
+        <Button
+          type="button"
+          variant="outline"
+          className="h-9 w-full gap-1 rounded-lg border-violet-300/50 bg-violet-50 px-2 text-xs font-semibold text-violet-700 hover:bg-violet-100"
         >
-          <Download className="size-3.5" />
-          تحميل
-        </a>
-      </div>
+          <Monitor className="size-3.5 shrink-0" />
+          تطبيق الكمبيوتر
+        </Button>
+      </a>
     </div>
   )
 }
