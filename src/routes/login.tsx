@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { FormEvent, useState } from 'react'
-import { ExternalLink, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, ShieldCheck } from 'lucide-react'
+import { ExternalLink, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, Monitor, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/clinic/ui'
@@ -141,7 +141,18 @@ function Login() {
           </form>
         </section>
 
-      </main>
+        </main>
+
+        <div className="mt-4 flex shrink-0 justify-center">
+          <a
+            href="/downloads/pc/ElGhandour-clinic-setup.exe"
+            download="ElGhandour-clinic-setup.exe"
+            className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-4 py-2 text-sm font-semibold text-primary transition hover:-translate-y-0.5 hover:bg-primary/10"
+          >
+            <Monitor className="size-4" />
+            تحميل تطبيق الكمبيوتر
+          </a>
+        </div>
 
         <footer className="mt-4 flex shrink-0 justify-center">
           <a
