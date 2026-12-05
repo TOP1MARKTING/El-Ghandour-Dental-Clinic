@@ -58,3 +58,4 @@ node_modules/.cache/electron-builder/
 # PC installer is hosted on Firebase Hosting (not in git / LFS)
 public/downloads/pc/*.exe
 download-cdn/
+.firebase/
