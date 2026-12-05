@@ -18,7 +18,9 @@
     "apk:debug": "npx cap sync android && cd android && gradlew.bat assembleDebug",
     "pc:dev": "electron electron/main.js",
     "pc:build": "electron-builder --win --x64",
-    "pc:upload": "firebase deploy --only hosting --project dentalclinic-53349"
+    "pc:upload": "firebase deploy --only hosting --project dentalclinic-53349",
+    "apps:upload": "firebase deploy --only hosting --project dentalclinic-53349",
+    "android:bump-min": "node scripts/bump-android-min-version.mjs"
   },
   "build": {
     "appId": "com.elghandour.dentalclinic.pc",
@@ -36,7 +38,9 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "icon": "resources/icon.png"
@@ -53,6 +57,7 @@
   },
   "dependencies": {
     "@capacitor/android": "^9.0.0",
+    "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.0.0",
     "@radix-ui/react-dialog": "^1.1.15",
     "@radix-ui/react-popover": "^1.1.15",

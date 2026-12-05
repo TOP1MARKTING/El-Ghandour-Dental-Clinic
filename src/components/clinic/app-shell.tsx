@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { roleLabel, useAuth } from '@/lib/auth-context'
 import { BackupGate } from '@/components/clinic/backup-gate'
+import { ForceUpdateGate } from '@/components/clinic/force-update-gate'
 import {
   ClinicHomeIcon,
   ClinicPayIcon,
@@ -104,8 +105,16 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }, [loading, user, login, navigate])
 
-  if (login) return <>{children}</>
-  if (loading || !user) return <BootScreen />
+  if (login) {
+    return <ForceUpdateGate>{children}</ForceUpdateGate>
+  }
+  if (loading || !user) {
+    return (
+      <ForceUpdateGate>
+        <BootScreen />
+      </ForceUpdateGate>
+    )
+  }
 
   const formPage = path.endsWith('/new') || path.startsWith('/check-in/')
   // الرئيسية بتسكرول عادي عشان القوايم تطول — باقي القوايم بتقعد في شاشة واحدة
@@ -127,6 +136,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   )
 
   return (
+    <ForceUpdateGate>
     <BackupGate>
     <div dir="rtl" className="app-shell bg-scene text-foreground max-lg:flex max-lg:h-dvh max-lg:flex-col max-lg:overflow-hidden lg:min-h-dvh lg:overflow-x-clip">
       {/* Mobile top bar — full bleed like a native app */}
@@ -248,6 +258,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
     </div>
     </BackupGate>
+    </ForceUpdateGate>
   )
 }
 

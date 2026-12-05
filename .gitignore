@@ -49,6 +49,7 @@ android/captures
 android/local.properties
 *.apk
 *.aab
+!public/downloads/*.apk
 !release/.gitkeep
 
 # Windows desktop app build outputs (Electron)
