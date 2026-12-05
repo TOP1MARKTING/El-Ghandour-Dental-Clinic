@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { FormEvent, useState } from 'react'
-import { ExternalLink, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, Monitor, ShieldCheck } from 'lucide-react'
+import { ExternalLink, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, Monitor, ShieldCheck, Smartphone } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Field } from '@/components/clinic/ui'
@@ -141,20 +141,32 @@ function Login() {
           </form>
         </section>
 
-        </main>
-
-        <div className="mt-4 flex shrink-0 justify-center">
+        <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+          <a
+            href="/downloads/el-ghandour-clinic.apk"
+            download="el-ghandour-clinic.apk"
+            className="group flex flex-col items-center gap-1.5 rounded-2xl border border-emerald-500/25 bg-gradient-to-b from-emerald-50 to-white px-3 py-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-500/45 hover:shadow-md"
+          >
+            <span className="grid size-9 place-items-center rounded-xl bg-emerald-500/10 text-emerald-700 transition group-hover:bg-emerald-500/15">
+              <Smartphone className="size-5" />
+            </span>
+            <span className="text-xs font-bold text-emerald-800">تطبيق أندرويد</span>
+            <span className="text-[10px] font-medium text-emerald-700/70">APK · تحميل مباشر</span>
+          </a>
           <a
             href="/downloads/pc/ElGhandour-clinic-setup.exe"
             download="ElGhandour-clinic-setup.exe"
-            className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-4 py-2 text-sm font-semibold text-primary transition hover:-translate-y-0.5 hover:bg-primary/10"
+            className="group flex flex-col items-center gap-1.5 rounded-2xl border border-sky-500/25 bg-gradient-to-b from-sky-50 to-white px-3 py-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-sky-500/45 hover:shadow-md"
           >
-            <Monitor className="size-4" />
-            تحميل تطبيق الكمبيوتر
+            <span className="grid size-9 place-items-center rounded-xl bg-sky-500/10 text-sky-700 transition group-hover:bg-sky-500/15">
+              <Monitor className="size-5" />
+            </span>
+            <span className="text-xs font-bold text-sky-800">تطبيق الكمبيوتر</span>
+            <span className="text-[10px] font-medium text-sky-700/70">Windows · تثبيت</span>
           </a>
         </div>
 
-        <footer className="mt-4 flex shrink-0 justify-center">
+        <footer className="mt-2.5 flex justify-center">
           <a
             href="https://www.top1markting.com/"
             target="_blank"
@@ -169,6 +181,8 @@ function Login() {
             <ExternalLink className="size-3 text-muted-foreground transition group-hover:text-[#f5a623]" />
           </a>
         </footer>
+
+        </main>
         </div>
       </div>
 
