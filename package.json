@@ -17,7 +17,8 @@
     "cap:sync": "npx cap sync android",
     "apk:debug": "npx cap sync android && cd android && gradlew.bat assembleDebug",
     "pc:dev": "electron electron/main.js",
-    "pc:build": "electron-builder --win --x64"
+    "pc:build": "electron-builder --win --x64",
+    "pc:upload": "firebase deploy --only hosting --project dentalclinic-53349"
   },
   "build": {
     "appId": "com.elghandour.dentalclinic.pc",

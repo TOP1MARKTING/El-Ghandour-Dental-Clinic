@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Check, Download, Monitor, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { PC_APP_DOWNLOAD_URL, PC_APP_FILE_NAME } from '@/lib/app-downloads'
 import { cn } from '@/lib/utils'
 
 interface BeforeInstallPromptEvent extends Event {
@@ -101,7 +102,7 @@ export function InstallAppButton({ className }: { className?: string }) {
       ) : null}
 
       {/* زرار الكمبيوتر — زي الأندرويد والآيفون بس تحتهم */}
-      <a href="/downloads/pc/ElGhandour-clinic-setup.exe" download="ElGhandour-clinic-setup.exe">
+      <a href={PC_APP_DOWNLOAD_URL} download={PC_APP_FILE_NAME} target="_blank" rel="noopener noreferrer">
         <Button
           type="button"
           variant="outline"
