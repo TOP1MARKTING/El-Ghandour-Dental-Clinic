@@ -838,6 +838,13 @@ export async function cancelPayment(paymentId: string) {
     const a = actor()
     const now = Date.now()
 
+    const patientRef = patientId ? doc(db, 'patients', patientId) : null
+    const visitRef = visitId ? doc(db, 'visits', visitId) : null
+    const [patientSnap, visitSnap] = await Promise.all([
+      patientRef ? tx.get(patientRef) : Promise.resolve(null),
+      visitRef ? tx.get(visitRef) : Promise.resolve(null),
+    ])
+
     tx.update(paymentRef, {
       cancelled: true,
       cancelledAtMs: now,
@@ -846,22 +853,14 @@ export async function cancelPayment(paymentId: string) {
       ...touch(),
     })
 
-    if (patientId) {
-      const patientRef = doc(db, 'patients', patientId)
-      const patientSnap = await tx.get(patientRef)
-      if (patientSnap.exists()) {
-        const patient = mapPatient(patientSnap.id, patientSnap.data())
-        tx.update(patientRef, { ...touch(), paid: Math.max(0, patient.paid - amount) })
-      }
+    if (patientRef && patientSnap?.exists()) {
+      const patient = mapPatient(patientSnap.id, patientSnap.data())
+      tx.update(patientRef, { ...touch(), paid: Math.max(0, patient.paid - amount) })
     }
 
-    if (visitId) {
-      const visitRef = doc(db, 'visits', visitId)
-      const visitSnap = await tx.get(visitRef)
-      if (visitSnap.exists()) {
-        const paidToday = Math.max(0, Number(visitSnap.data()['paidToday'] ?? 0) - amount)
-        tx.update(visitRef, { paidToday, ...touch() })
-      }
+    if (visitRef && visitSnap?.exists()) {
+      const paidToday = Math.max(0, Number(visitSnap.data()['paidToday'] ?? 0) - amount)
+      tx.update(visitRef, { paidToday, ...touch() })
     }
 
     tx.set(
@@ -904,14 +903,23 @@ export async function updatePaymentAmount(input: { paymentId: string; amount: nu
     const delta = nextAmount - previousAmount
     const a = actor()
 
-    if (patientId) {
-      const patientRef = doc(db, 'patients', patientId)
-      const patientSnap = await tx.get(patientRef)
-      if (!patientSnap.exists()) throw new Error('المريض غير موجود')
+    const patientRef = patientId ? doc(db, 'patients', patientId) : null
+    const visitRef = visitId ? doc(db, 'visits', visitId) : null
+    const [patientSnap, visitSnap] = await Promise.all([
+      patientRef ? tx.get(patientRef) : Promise.resolve(null),
+      visitRef ? tx.get(visitRef) : Promise.resolve(null),
+    ])
+
+    let nextPaid: number | null = null
+    if (patientRef) {
+      if (!patientSnap?.exists()) throw new Error('المريض غير موجود')
       const patient = mapPatient(patientSnap.id, patientSnap.data())
-      const nextPaid = patient.paid + delta
+      nextPaid = patient.paid + delta
       if (nextPaid < 0) throw new Error('التعديل ده هيخلي المدفوع بالسالب')
       if (nextPaid > patient.total) throw new Error('المبلغ الجديد أكبر من إجمالي حساب المريض')
+    }
+
+    if (patientRef && nextPaid != null) {
       tx.update(patientRef, { ...touch(), paid: nextPaid })
     }
 
@@ -925,13 +933,9 @@ export async function updatePaymentAmount(input: { paymentId: string; amount: nu
       ...touch(),
     })
 
-    if (visitId) {
-      const visitRef = doc(db, 'visits', visitId)
-      const visitSnap = await tx.get(visitRef)
-      if (visitSnap.exists()) {
-        const paidToday = Math.max(0, Number(visitSnap.data()['paidToday'] ?? 0) + delta)
-        tx.update(visitRef, { paidToday, ...touch() })
-      }
+    if (visitRef && visitSnap?.exists()) {
+      const paidToday = Math.max(0, Number(visitSnap.data()['paidToday'] ?? 0) + delta)
+      tx.update(visitRef, { paidToday, ...touch() })
     }
 
     tx.set(
