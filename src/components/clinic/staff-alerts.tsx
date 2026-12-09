@@ -1,7 +1,8 @@
-import { Bell } from 'lucide-react'
+import { Bell, Trash2 } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { formatArabicDateTime, money } from '@/lib/format'
 import {
+  useDeleteStaffAlert,
   useIsAdmin,
   useMarkAllStaffAlertsRead,
   useMarkStaffAlertRead,
@@ -16,6 +17,7 @@ export function StaffAlertsBell({ className }: { className?: string }) {
   const { alerts, unread, isLoading } = useStaffAlerts()
   const markOne = useMarkStaffAlertRead()
   const markAll = useMarkAllStaffAlertsRead()
+  const delOne = useDeleteStaffAlert()
 
   if (!admin) return null
 
@@ -43,7 +45,7 @@ export function StaffAlertsBell({ className }: { className?: string }) {
         dir="rtl"
         className="flex w-[88%] max-w-sm flex-col gap-0 border-border bg-card p-3 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
       >
-        <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-3">
+        <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-3 pl-8">
           <div>
             <SheetTitle className="text-base">تنبيهات الحسابات</SheetTitle>
             <SheetDescription className="text-xs">تعديل أو إلغاء دفعات من الاستقبال</SheetDescription>
@@ -84,16 +86,28 @@ export function StaffAlertsBell({ className }: { className?: string }) {
                     {a.amount != null ? ` · ${money(a.amount)}` : ''}
                   </p>
                 </div>
-                {!a.readAt ? (
+                <div className="flex shrink-0 items-center gap-1">
+                  {!a.readAt ? (
+                    <button
+                      type="button"
+                      className="rounded-lg px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10"
+                      disabled={markOne.isPending}
+                      onClick={() => void markOne.mutateAsync(a.id)}
+                    >
+                      مقروء
+                    </button>
+                  ) : null}
                   <button
                     type="button"
-                    className="shrink-0 rounded-lg px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10"
-                    disabled={markOne.isPending}
-                    onClick={() => void markOne.mutateAsync(a.id)}
+                    aria-label="مسح التنبيه"
+                    title="مسح التنبيه"
+                    className="grid size-7 place-items-center rounded-lg text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+                    disabled={delOne.isPending}
+                    onClick={() => void delOne.mutateAsync(a.id)}
                   >
-                    مقروء
+                    <Trash2 className="size-3.5" />
                   </button>
-                ) : null}
+                </div>
               </div>
               {a.patientId ? (
                 <Link

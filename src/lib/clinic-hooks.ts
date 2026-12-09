@@ -38,6 +38,7 @@ import {
   listTodayQueue,
   listVisitsForPatient,
   markAppointmentCheckupPaid,
+  deleteStaffAlert,
   markAllStaffAlertsRead,
   markStaffAlertRead,
   subscribeStaffAlerts,
@@ -397,6 +398,16 @@ export function useMarkAllStaffAlertsRead() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: markAllStaffAlertsRead,
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['staffAlerts'] })
+    },
+  })
+}
+
+export function useDeleteStaffAlert() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: deleteStaffAlert,
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ['staffAlerts'] })
     },

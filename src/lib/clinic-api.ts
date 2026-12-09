@@ -819,6 +819,10 @@ export async function markAllStaffAlertsRead() {
   await batch.commit()
 }
 
+export async function deleteStaffAlert(id: string) {
+  await deleteDoc(doc(getDb(), 'staffAlerts', id))
+}
+
 /** إلغاء دفعة: متتمسحش — بتتعلم ملغاة وتتشال من الدخل والإجمالي */
 export async function cancelPayment(paymentId: string) {
   const db = getDb()
