@@ -38,8 +38,12 @@ import {
   listTodayQueue,
   listVisitsForPatient,
   markAppointmentCheckupPaid,
+  markAllStaffAlertsRead,
+  markStaffAlertRead,
+  subscribeStaffAlerts,
   subscribeTodayQueue,
   updateAppointmentStatus,
+  updatePaymentAmount,
   updateServicePrice,
   getClinicSettings,
   getBackupForMonth,
@@ -52,7 +56,7 @@ import {
 import { useAuth } from '@/lib/auth-context'
 import { addDays, dayKey, monthKey, startOfDay } from '@/lib/format'
 import { DEFAULT_SETTINGS } from '@/lib/pricing'
-import type { AppointmentStatus, QueueEntry } from '@/types'
+import type { AppointmentStatus, QueueEntry, StaffAlert } from '@/types'
 
 /** مفتاح النهاردة — بيتغير لوحده بعد نص الليل لو الصفحة فاضلة مفتوحة */
 export function useTodayKey() {
@@ -320,13 +324,83 @@ export function useCancelPayment() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: cancelPayment,
-    onSuccess: ({ patientId }) => refreshClinicData(qc, patientId),
+    onSuccess: async ({ patientId }) => {
+      refreshClinicData(qc, patientId)
+      await qc.invalidateQueries({ queryKey: ['staffAlerts'] })
+    },
   })
 }
 
 /** نفس إلغاء الدفعة — الاسم القديم للتوافق مع الشاشات */
 export function useDeletePayment() {
   return useCancelPayment()
+}
+
+export function useUpdatePaymentAmount() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: updatePaymentAmount,
+    onSuccess: async ({ patientId }) => {
+      refreshClinicData(qc, patientId)
+      await qc.invalidateQueries({ queryKey: ['staffAlerts'] })
+    },
+  })
+}
+
+/** تنبيهات تعديل/إلغاء الدفعات — للدكتور لايف */
+export function useStaffAlerts() {
+  const ready = useClinicReady()
+  const admin = useIsAdmin()
+  const qc = useQueryClient()
+  const [alerts, setAlerts] = useState<StaffAlert[]>([])
+  const [error, setError] = useState<Error | null>(null)
+  const [loaded, setLoaded] = useState(false)
+
+  useEffect(() => {
+    if (!ready || !admin) {
+      setAlerts([])
+      setError(null)
+      setLoaded(false)
+      return
+    }
+    setLoaded(false)
+    const unsub = subscribeStaffAlerts(
+      (list) => {
+        setAlerts(list)
+        setError(null)
+        setLoaded(true)
+        qc.setQueryData(['staffAlerts'], list)
+      },
+      (err) => {
+        setError(err)
+        setLoaded(true)
+      },
+    )
+    return unsub
+  }, [ready, admin, qc])
+
+  const unread = alerts.filter((a) => !a.readAt).length
+  return { alerts, unread, error, isLoading: Boolean(ready && admin && !loaded) }
+}
+
+export function useMarkStaffAlertRead() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: markStaffAlertRead,
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['staffAlerts'] })
+    },
+  })
+}
+
+export function useMarkAllStaffAlertsRead() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: markAllStaffAlertsRead,
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['staffAlerts'] })
+    },
+  })
 }
 
 export function useLabEntries() {

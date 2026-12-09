@@ -1,6 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import {
-  Ban,
   CalendarCheck,
   CalendarPlus,
   CalendarX,
@@ -12,11 +11,11 @@ import {
   Wallet,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { CancelPaymentButton, EditPaymentButton } from '@/components/clinic/payment-list'
 import { splitReasons } from '@/components/clinic/reason-select'
 import { errorText } from '@/lib/api-errors'
 import { actorLabel } from '@/lib/auth-context'
 import {
-  useDeletePayment,
   useDeleteVisit,
   useIsAdmin,
   usePatientAppointments,
@@ -48,6 +47,8 @@ type TimelineEvent = {
   remove?: { kind: 'visit' | 'payment'; id: string } | undefined
   /** إلغاء دفعة مرتبطة بزيارة (كشف/علاج) من غير مسح الزيارة */
   cancelLinkedPayment?: { id: string; amount: number } | undefined
+  /** الدفعة نفسها — عشان التعديل من السجل */
+  payment?: Payment | undefined
 }
 
 export function PatientTimeline({
@@ -121,6 +122,7 @@ export function PatientTimeline({
                     cancelLinkedPayment={e.cancelLinkedPayment}
                     title={e.title}
                     amount={e.amount}
+                    payment={e.payment}
                   />
                 ) : null}
               </li>
@@ -147,87 +149,51 @@ function TimelineActions({
   cancelLinkedPayment,
   title,
   amount,
+  payment,
 }: {
   remove?: TimelineEvent['remove']
   cancelLinkedPayment?: TimelineEvent['cancelLinkedPayment']
   title: string
   amount?: string | undefined
+  payment?: Payment | undefined
 }) {
   const admin = useIsAdmin()
   const removeVisit = useDeleteVisit()
-  const cancelPayment = useDeletePayment()
-  const busy = removeVisit.isPending || cancelPayment.isPending
-  if (!admin) return null
-  if (!remove && !cancelLinkedPayment) return null
+  const busy = removeVisit.isPending
 
-  const cancelPay = async (paymentId: string, payAmount: number | string) => {
-    if (
-      !window.confirm(
-        `تلغي الدفعة ${typeof payAmount === 'number' ? money(payAmount) : payAmount}؟\nهتتشال من الدخل وهتفضل ظاهرة في السجل كملغاة.`,
-      )
-    ) {
-      return
-    }
+  const eraseVisit = async () => {
+    if (!remove || remove.kind !== 'visit') return
+    const what = `«${title}»${amount ? ` (${amount})` : ''}`
+    if (!window.confirm(`تمسح ${what}؟\nسعره هيتشال من حساب المريض، ولو كان دفع معاه الدفعة هتتمسح كمان.`)) return
     try {
-      await cancelPayment.mutateAsync(paymentId)
-      toast.success('اتلغت الدفعة واتشالت من الدخل ✅')
+      await removeVisit.mutateAsync(remove.id)
+      toast.success('اتمسح واتظبط الحساب ✅')
     } catch (err) {
-      toast.error(errorText(err, 'حصل خطأ أثناء الإلغاء'))
+      toast.error(errorText(err, 'حصل خطأ أثناء المسح'))
     }
   }
 
-  const erase = async () => {
-    if (!remove) return
-    if (remove.kind === 'visit') {
-      const what = `«${title}»${amount ? ` (${amount})` : ''}`
-      if (!window.confirm(`تمسح ${what}؟\nسعره هيتشال من حساب المريض، ولو كان دفع معاه الدفعة هتتمسح كمان.`)) return
-      try {
-        await removeVisit.mutateAsync(remove.id)
-        toast.success('اتمسح واتظبط الحساب ✅')
-      } catch (err) {
-        toast.error(errorText(err, 'حصل خطأ أثناء المسح'))
-      }
-      return
-    }
-    await cancelPay(remove.id, amount ?? '')
-  }
+  const showPaymentCancel = Boolean(cancelLinkedPayment || remove?.kind === 'payment')
+  const paymentId = cancelLinkedPayment?.id ?? (remove?.kind === 'payment' ? remove.id : '')
+  const paymentAmount = cancelLinkedPayment?.amount ?? payment?.amount ?? 0
+  if (!showPaymentCancel && !(admin && remove?.kind === 'visit')) return null
 
   return (
     <div className="flex shrink-0 items-center gap-1">
-      {cancelLinkedPayment ? (
-        <button
-          type="button"
-          onClick={() => void cancelPay(cancelLinkedPayment.id, cancelLinkedPayment.amount)}
-          disabled={busy}
-          className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100 disabled:opacity-40"
-          title="إلغاء الدفعة الغلط من غير مسح العلاج"
-        >
-          <Ban className="size-3.5" />
-          إلغاء الدفعة
-        </button>
+      {payment && !payment.cancelled ? <EditPaymentButton payment={payment} /> : null}
+      {showPaymentCancel && paymentId ? (
+        <CancelPaymentButton paymentId={paymentId} amount={paymentAmount} />
       ) : null}
-      {remove ? (
+      {admin && remove?.kind === 'visit' ? (
         <button
           type="button"
-          onClick={() => void erase()}
+          onClick={() => void eraseVisit()}
           disabled={busy}
-          className={cn(
-            'inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-bold transition disabled:opacity-40',
-            remove.kind === 'payment'
-              ? 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
-              : 'text-muted-foreground hover:bg-rose-50 hover:text-destructive',
-          )}
-          aria-label={remove.kind === 'visit' ? `مسح ${title}` : 'إلغاء الدفعة'}
-          title={remove.kind === 'visit' ? 'مسح العلاج (لو اتسجل غلط)' : 'إلغاء الدفعة'}
+          className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-bold text-muted-foreground transition hover:bg-rose-50 hover:text-destructive disabled:opacity-40"
+          aria-label={`مسح ${title}`}
+          title="مسح العلاج (لو اتسجل غلط)"
         >
-          {remove.kind === 'payment' ? (
-            <>
-              <Ban className="size-3.5" />
-              إلغاء
-            </>
-          ) : (
-            <Trash2 className="size-4" />
-          )}
+          <Trash2 className="size-4" />
         </button>
       ) : null}
     </div>
@@ -299,7 +265,12 @@ function buildEvents(
         by: v.by,
         fallbackDate: v.date,
         remove: { kind: 'visit', id: v.id },
-        ...(linkedPay ? { cancelLinkedPayment: { id: linkedPay.id, amount: linkedPay.amount } } : {}),
+        ...(linkedPay
+          ? {
+              cancelLinkedPayment: { id: linkedPay.id, amount: linkedPay.amount },
+              payment: linkedPay,
+            }
+          : {}),
       },
     })
   }
@@ -327,6 +298,7 @@ function buildEvents(
         by: x.by,
         fallbackDate: x.date,
         highlight: cancelled,
+        payment: x,
         ...(cancelled ? {} : { remove: { kind: 'payment' as const, id: x.id } }),
       },
     })

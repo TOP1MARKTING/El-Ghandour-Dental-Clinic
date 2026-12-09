@@ -6,6 +6,8 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from 
 import { roleLabel, useAuth } from '@/lib/auth-context'
 import { BackupGate } from '@/components/clinic/backup-gate'
 import { ForceUpdateGate } from '@/components/clinic/force-update-gate'
+import { PasswordUpdatePrompt } from '@/components/clinic/password-update-prompt'
+import { StaffAlertsBell } from '@/components/clinic/staff-alerts'
 import {
   ClinicHomeIcon,
   ClinicPayIcon,
@@ -138,6 +140,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <ForceUpdateGate>
     <BackupGate>
+    <PasswordUpdatePrompt />
     <div dir="rtl" className="app-shell bg-scene text-foreground max-lg:flex max-lg:h-dvh max-lg:flex-col max-lg:overflow-hidden lg:min-h-dvh lg:overflow-x-clip">
       {/* Mobile top bar — full bleed like a native app */}
       <header className="app-topbar surface-ink sticky top-0 z-30 shrink-0 pt-[env(safe-area-inset-top)] text-white shadow-clinic lg:hidden">
@@ -155,6 +158,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {bow} · {roleLabel(user.role)}
             </p>
           </div>
+          <StaffAlertsBell />
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
               <button
@@ -210,15 +214,18 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className="mx-auto flex min-h-0 w-full max-w-[1500px] flex-1 gap-0 max-lg:overflow-hidden lg:min-h-dvh lg:gap-4 lg:p-4 xl:gap-5 xl:p-5">
         <aside className="sticky top-4 hidden h-[calc(100dvh-2rem)] w-[232px] shrink-0 flex-col rounded-2xl border border-border bg-card p-3 shadow-clinic lg:flex xl:top-5 xl:h-[calc(100dvh-2.5rem)] xl:w-[256px]">
-          <Link to="/" className="surface-ink flex items-center gap-3 rounded-xl px-3 py-3 text-white shadow-clinic">
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/15 ring-1 ring-white/25">
-              <ToothIcon className="size-6" strokeWidth={1.6} />
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-base font-bold">عيادة الغندور</p>
-              <p className="text-xs text-white/75">للأسنان والتجميل{bow}</p>
-            </div>
-          </Link>
+          <div className="flex items-start gap-2">
+            <Link to="/" className="surface-ink flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-3 text-white shadow-clinic">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/15 ring-1 ring-white/25">
+                <ToothIcon className="size-6" strokeWidth={1.6} />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-base font-bold">عيادة الغندور</p>
+                <p className="text-xs text-white/75">للأسنان والتجميل{bow}</p>
+              </div>
+            </Link>
+            <StaffAlertsBell className="mt-2 bg-primary text-primary-foreground ring-primary/20" />
+          </div>
 
           <div className="my-2" />
 

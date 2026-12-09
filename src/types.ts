@@ -40,6 +40,26 @@ export type Payment = {
   visitId?: string
 }
 
+/** تنبيه للدكتور لما المساعد يعدّل أو يلغي دفعة */
+export type StaffAlertType = 'payment_cancelled' | 'payment_edited'
+
+export type StaffAlert = {
+  id: string
+  type: StaffAlertType
+  title: string
+  body: string
+  paymentId?: string
+  patientId?: string
+  patientName?: string
+  amount?: number
+  previousAmount?: number
+  byEmail: string
+  byName: string
+  createdAt: number
+  readAt?: number
+  readBy?: string
+}
+
 export type PaymentKind = 'كشف' | 'علاج' | 'دفعة'
 
 export type AppointmentStatus = 'upcoming' | 'arrived' | 'cancelled'

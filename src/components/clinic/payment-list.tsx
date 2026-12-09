@@ -1,14 +1,25 @@
 import { Link } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
-import { Ban, Stethoscope, Wallet } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { Ban, Pencil, Stethoscope, Wallet } from 'lucide-react'
 import { toast } from 'sonner'
 import { ToothIcon } from '@/components/clinic/dental-icons'
 import { actorLabel } from '@/lib/auth-context'
 import { errorText } from '@/lib/api-errors'
-import { useCancelPayment, useIsAdmin } from '@/lib/clinic-hooks'
+import { useCancelPayment, useUpdatePaymentAmount } from '@/lib/clinic-hooks'
 import { groupByDay, money, timeLabel, withWeekday } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { isActivePayment } from '@/lib/clinic-api'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { inputClass } from '@/components/clinic/form-layout'
 import type { Payment, PaymentKind } from '@/types'
 
 export const KIND_LABEL: Record<PaymentKind, string> = {
@@ -97,49 +108,49 @@ export function PaymentList({
             {group.items.map((p) => {
               const cancelled = Boolean(p.cancelled)
               return (
-              <li key={p.id} className={cn('flex items-center gap-3 px-3 py-2', cancelled && 'opacity-60')}>
-                <span className={cn('grid size-9 shrink-0 place-items-center rounded-full', KIND_STYLE[p.kind].tone)}>
-                  {KIND_STYLE[p.kind].icon}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <Link
-                    to="/patients/$patientId"
-                    params={{ patientId: p.patientId }}
-                    className="block truncate text-sm font-semibold hover:text-primary"
-                  >
-                    {nameOf(p) || 'مريض محذوف'}
-                  </Link>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {[
-                      KIND_LABEL[p.kind],
-                      cancelled ? 'ملغاة' : '',
-                      p.note,
-                      p.method && p.method !== 'نقدي' ? p.method : '',
-                      p.by ? `بواسطة ${actorLabel(p.by)}` : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                </div>
-                <div className="shrink-0 text-end">
-                  <p
-                    className={cn(
-                      'font-display text-sm font-semibold',
-                      cancelled ? 'text-muted-foreground line-through' : 'text-success',
-                    )}
-                  >
-                    +{money(p.amount)}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {cancelled && p.cancelledAt
-                      ? `اتلغت ${timeLabel(p.cancelledAt)}`
-                      : p.createdAt
-                        ? timeLabel(p.createdAt)
-                        : withWeekday(p.date, p.createdAt)}
-                  </p>
-                </div>
-                {allowCancel && !cancelled ? <CancelPaymentButton paymentId={p.id} amount={p.amount} /> : null}
-              </li>
+                <li key={p.id} className={cn('flex items-center gap-3 px-3 py-2', cancelled && 'opacity-60')}>
+                  <span className={cn('grid size-9 shrink-0 place-items-center rounded-full', KIND_STYLE[p.kind].tone)}>
+                    {KIND_STYLE[p.kind].icon}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      to="/patients/$patientId"
+                      params={{ patientId: p.patientId }}
+                      className="block truncate text-sm font-semibold hover:text-primary"
+                    >
+                      {nameOf(p) || 'مريض محذوف'}
+                    </Link>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {[
+                        KIND_LABEL[p.kind],
+                        cancelled ? 'ملغاة' : '',
+                        p.note,
+                        p.method && p.method !== 'نقدي' ? p.method : '',
+                        p.by ? `بواسطة ${actorLabel(p.by)}` : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-end">
+                    <p
+                      className={cn(
+                        'font-display text-sm font-semibold',
+                        cancelled ? 'text-muted-foreground line-through' : 'text-success',
+                      )}
+                    >
+                      +{money(p.amount)}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {cancelled && p.cancelledAt
+                        ? `اتلغت ${timeLabel(p.cancelledAt)}`
+                        : p.createdAt
+                          ? timeLabel(p.createdAt)
+                          : withWeekday(p.date, p.createdAt)}
+                    </p>
+                  </div>
+                  {allowCancel && !cancelled ? <PaymentActions payment={p} /> : null}
+                </li>
               )
             })}
           </ul>
@@ -149,13 +160,20 @@ export function PaymentList({
   )
 }
 
-function CancelPaymentButton({ paymentId, amount }: { paymentId: string; amount: number }) {
-  const admin = useIsAdmin()
+function PaymentActions({ payment }: { payment: Payment }) {
+  return (
+    <div className="flex shrink-0 items-center gap-1">
+      <EditPaymentButton payment={payment} />
+      <CancelPaymentButton paymentId={payment.id} amount={payment.amount} />
+    </div>
+  )
+}
+
+export function CancelPaymentButton({ paymentId, amount }: { paymentId: string; amount: number }) {
   const cancel = useCancelPayment()
-  if (!admin) return null
 
   const run = async () => {
-    if (!window.confirm(`تلغي الدفعة ${money(amount)}؟\nهتتشال من الدخل وهتفضل ظاهرة في السجل.`)) return
+    if (!window.confirm(`تلغي الدفعة ${money(amount)}؟\nهتتشال من الدخل وهتفضل ظاهرة في السجل.\nهيبعت تنبيه للدكتور.`)) return
     try {
       await cancel.mutateAsync(paymentId)
       toast.success('اتلغت الدفعة ✅')
@@ -176,5 +194,79 @@ function CancelPaymentButton({ paymentId, amount }: { paymentId: string; amount:
       <Ban className="size-3.5" />
       إلغاء
     </button>
+  )
+}
+
+export function EditPaymentButton({ payment }: { payment: Payment }) {
+  const [open, setOpen] = useState(false)
+  const [value, setValue] = useState(String(payment.amount))
+  const update = useUpdatePaymentAmount()
+
+  const save = async () => {
+    const amount = Math.round(Number(value || 0))
+    if (!Number.isFinite(amount) || amount <= 0) {
+      toast.error('أدخل مبلغ صحيح')
+      return
+    }
+    if (amount === payment.amount) {
+      setOpen(false)
+      return
+    }
+    try {
+      await update.mutateAsync({ paymentId: payment.id, amount })
+      toast.success(`اتعدّل المبلغ إلى ${money(amount)} ✅`)
+      setOpen(false)
+    } catch (err) {
+      toast.error(errorText(err, 'حصل خطأ أثناء التعديل'))
+    }
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(v) => {
+        setOpen(v)
+        if (v) setValue(String(payment.amount))
+      }}
+    >
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2 text-[11px] font-bold text-sky-700 transition hover:bg-sky-100"
+        title="تعديل مبلغ الدفعة"
+        aria-label="تعديل الدفعة"
+      >
+        <Pencil className="size-3.5" />
+        تعديل
+      </button>
+      <DialogContent dir="rtl" className="rounded-3xl">
+        <DialogHeader className="text-right">
+          <DialogTitle>تعديل الدفعة</DialogTitle>
+          <DialogDescription>
+            المريض: {payment.patient || '—'} · المبلغ الحالي {money(payment.amount)}. التعديل هيبعت تنبيه للدكتور.
+          </DialogDescription>
+        </DialogHeader>
+        <label className="grid gap-1.5 text-sm font-semibold">
+          المبلغ الجديد
+          <input
+            className={inputClass}
+            type="number"
+            min="1"
+            step="1"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            autoFocus
+          />
+        </label>
+        <DialogFooter className="gap-2 sm:flex-row-reverse">
+          <Button onClick={() => void save()} disabled={update.isPending}>
+            {update.isPending ? 'جاري الحفظ...' : 'حفظ التعديل'}
+          </Button>
+          <DialogClose asChild>
+            <Button variant="outline">إلغاء</Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

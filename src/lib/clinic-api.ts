@@ -49,6 +49,8 @@ import type {
   QueueEntry,
   QueueStatus,
   Service,
+  StaffAlert,
+  StaffAlertType,
   Visit,
 } from '@/types'
 import { getActorName } from '@/lib/clinic-actor'
@@ -252,12 +254,44 @@ export async function createPatient(input: {
     createdAt: serverTimestamp(),
     ...stamp(),
   })
-  if (old) batch.set(doc(collection(db, 'visits')), oldBalanceVisit({ ...old, patientId: ref.id, patientName: name, now: now + 1 }))
+  if (old) {
+    const visitRef = doc(collection(db, 'visits'))
+    const visitAt = now + 1
+    batch.set(
+      visitRef,
+      oldBalanceVisit({
+        ...old,
+        patientId: ref.id,
+        patientName: name,
+        now: visitAt,
+        doctor: toDoctorId(input.doctor),
+      }),
+    )
+    if (old.paid > 0) {
+      const paidAt = Number.isFinite(input.oldBalance?.paidAtMs)
+        ? Math.round(input.oldBalance!.paidAtMs as number)
+        : now + 2
+      batch.set(
+        doc(collection(db, 'payments')),
+        paymentDoc({
+          patientId: ref.id,
+          patientName: name,
+          amount: old.paid,
+          kind: 'دفعة',
+          doctor: toDoctorId(input.doctor),
+          now: paidAt,
+          visitId: visitRef.id,
+          note: 'من الحساب القديم',
+          byName: actor().name,
+        }),
+      )
+    }
+  }
   await batch.commit()
   return ref.id
 }
 
-type OldBalanceInput = { label?: string; total: number; paid: number }
+type OldBalanceInput = { label?: string; total: number; paid: number; paidAtMs?: number }
 
 function checkOldBalance(input: OldBalanceInput) {
   const total = Math.round(input.total)
@@ -265,10 +299,10 @@ function checkOldBalance(input: OldBalanceInput) {
   if (!Number.isFinite(total) || total <= 0) throw new Error('اكتب إجمالي الحساب القديم')
   if (!Number.isFinite(paid) || paid < 0) throw new Error('المدفوع غير صحيح')
   if (paid > total) throw new Error('المدفوع أكبر من الإجمالي')
-  return { label: input.label?.trim() ?? '', total, paid }
+  return { label: input.label?.trim() ?? '', total, paid, paidAtMs: input.paidAtMs }
 }
 
-/** حساب من قبل السيستم — من غير مستند دفعة عشان ما يتحسبش دخل النهاردة */
+/** حساب من قبل السيستم — المدفوع منه بيتسجّل دفعة بتاريخ اليوم اللي تختاره */
 function oldBalanceVisit(input: {
   patientId: string
   patientName: string
@@ -277,13 +311,14 @@ function oldBalanceVisit(input: {
   paid: number
   now: number
   byName?: string
+  doctor?: DoctorId
 }) {
   return {
     patientId: input.patientId,
     patientName: input.patientName,
     treatment: input.label,
     oldBalance: true,
-    doctor: '',
+    doctor: input.doctor ?? '',
     price: input.total,
     basePrice: input.total,
     discountPercent: 0,
@@ -297,15 +332,47 @@ function oldBalanceVisit(input: {
   }
 }
 
-export async function addOldBalance(input: OldBalanceInput & { patientId: string; patientName: string; byName: string }) {
+export async function addOldBalance(
+  input: OldBalanceInput & { patientId: string; patientName: string; byName: string; doctor?: DoctorId },
+) {
   const byName = requireByName(input.byName)
   const db = getDb()
   const old = checkOldBalance(input)
+  const patientSnap = await getDoc(doc(db, 'patients', input.patientId))
+  if (!patientSnap.exists()) throw new Error('المريض غير موجود')
+  const patient = mapPatient(patientSnap.id, patientSnap.data())
+  const doctor = toDoctorId(input.doctor ?? patient.doctor)
+  const now = Date.now()
+  const visitRef = doc(collection(db, 'visits'))
   const batch = writeBatch(db)
   batch.set(
-    doc(collection(db, 'visits')),
-    oldBalanceVisit({ ...old, patientId: input.patientId, patientName: input.patientName, now: Date.now(), byName }),
+    visitRef,
+    oldBalanceVisit({
+      ...old,
+      patientId: input.patientId,
+      patientName: input.patientName,
+      now,
+      byName,
+      doctor,
+    }),
   )
+  if (old.paid > 0) {
+    const paidAt = Number.isFinite(old.paidAtMs) ? Math.round(old.paidAtMs as number) : now
+    batch.set(
+      doc(collection(db, 'payments')),
+      paymentDoc({
+        patientId: input.patientId,
+        patientName: input.patientName,
+        amount: old.paid,
+        kind: 'دفعة',
+        doctor,
+        now: paidAt,
+        visitId: visitRef.id,
+        note: 'من الحساب القديم',
+        byName,
+      }),
+    )
+  }
   batch.update(doc(db, 'patients', input.patientId), {
     ...touch(),
     total: increment(old.total),
@@ -658,10 +725,106 @@ export async function deleteVisit(visitId: string) {
   return { patientId }
 }
 
+function staffAlertDoc(input: {
+  type: StaffAlertType
+  title: string
+  body: string
+  paymentId?: string | undefined
+  patientId?: string | undefined
+  patientName?: string | undefined
+  amount?: number | undefined
+  previousAmount?: number | undefined
+}) {
+  const a = actor()
+  const now = Date.now()
+  return {
+    type: input.type,
+    title: input.title,
+    body: input.body,
+    ...(input.paymentId ? { paymentId: input.paymentId } : {}),
+    ...(input.patientId ? { patientId: input.patientId } : {}),
+    ...(input.patientName ? { patientName: input.patientName } : {}),
+    ...(input.amount != null ? { amount: input.amount } : {}),
+    ...(input.previousAmount != null ? { previousAmount: input.previousAmount } : {}),
+    byEmail: a.email,
+    byName: a.name,
+    createdAtMs: now,
+    createdAt: serverTimestamp(),
+  }
+}
+
+function mapStaffAlert(id: string, data: DocumentData): StaffAlert {
+  const readAt = Number(data['readAtMs'] ?? 0)
+  return {
+    id,
+    type: data['type'] === 'payment_edited' ? 'payment_edited' : 'payment_cancelled',
+    title: String(data['title'] ?? ''),
+    body: String(data['body'] ?? ''),
+    ...(data['paymentId'] ? { paymentId: String(data['paymentId']) } : {}),
+    ...(data['patientId'] ? { patientId: String(data['patientId']) } : {}),
+    ...(data['patientName'] ? { patientName: String(data['patientName']) } : {}),
+    ...(Number.isFinite(Number(data['amount'])) ? { amount: Number(data['amount']) } : {}),
+    ...(Number.isFinite(Number(data['previousAmount']))
+      ? { previousAmount: Number(data['previousAmount']) }
+      : {}),
+    byEmail: String(data['byEmail'] ?? ''),
+    byName: String(data['byName'] ?? ''),
+    createdAt: Number(data['createdAtMs'] ?? 0),
+    ...(readAt ? { readAt, readBy: String(data['readBy'] ?? '') } : {}),
+  }
+}
+
+export async function listStaffAlerts(limitCount = 40) {
+  const snap = await getDocs(
+    query(collection(getDb(), 'staffAlerts'), orderBy('createdAtMs', 'desc'), limit(limitCount)),
+  )
+  return snap.docs.map((d) => mapStaffAlert(d.id, d.data()))
+}
+
+export function subscribeStaffAlerts(
+  onData: (alerts: StaffAlert[]) => void,
+  onError?: (err: Error) => void,
+  limitCount = 40,
+) {
+  return onSnapshot(
+    query(collection(getDb(), 'staffAlerts'), orderBy('createdAtMs', 'desc'), limit(limitCount)),
+    (snap) => onData(snap.docs.map((d) => mapStaffAlert(d.id, d.data()))),
+    (err) => onError?.(err),
+  )
+}
+
+export async function markStaffAlertRead(id: string) {
+  const a = actor()
+  await updateDoc(doc(getDb(), 'staffAlerts', id), {
+    readAtMs: Date.now(),
+    readBy: a.email,
+    ...touch(),
+  })
+}
+
+export async function markAllStaffAlertsRead() {
+  const unread = (await listStaffAlerts(80)).filter((x) => !x.readAt)
+  if (!unread.length) return
+  const db = getDb()
+  const a = actor()
+  const now = Date.now()
+  const batch = writeBatch(db)
+  for (const item of unread) {
+    batch.update(doc(db, 'staffAlerts', item.id), {
+      readAtMs: now,
+      readBy: a.email,
+      ...touch(),
+    })
+  }
+  await batch.commit()
+}
+
 /** إلغاء دفعة: متتمسحش — بتتعلم ملغاة وتتشال من الدخل والإجمالي */
 export async function cancelPayment(paymentId: string) {
   const db = getDb()
   let patientId = ''
+  let patientName = ''
+  let amount = 0
   await runTransaction(db, async (tx) => {
     const paymentRef = doc(db, 'payments', paymentId)
     const paymentSnap = await tx.get(paymentRef)
@@ -669,7 +832,8 @@ export async function cancelPayment(paymentId: string) {
     const x = paymentSnap.data()
     if (Boolean(x['cancelled'])) throw new Error('الدفعة دي ملغاة قبل كده')
     patientId = String(x['patientId'] ?? '')
-    const amount = Number(x['amount'] ?? 0)
+    patientName = String(x['patient'] ?? '')
+    amount = Number(x['amount'] ?? 0)
     const visitId = String(x['visitId'] ?? '')
     const a = actor()
     const now = Date.now()
@@ -699,8 +863,93 @@ export async function cancelPayment(paymentId: string) {
         tx.update(visitRef, { paidToday, ...touch() })
       }
     }
+
+    tx.set(
+      doc(collection(db, 'staffAlerts')),
+      staffAlertDoc({
+        type: 'payment_cancelled',
+        title: 'إلغاء دفعة',
+        body: `${a.name} لغى دفعة ${amount.toLocaleString('en-EG')} جنيه${patientName ? ` لمريض ${patientName}` : ''}`,
+        paymentId,
+        patientId: patientId || undefined,
+        patientName: patientName || undefined,
+        amount,
+      }),
+    )
   })
   return { patientId }
+}
+
+/** تعديل مبلغ دفعة متسجلة (تصحيح غلطة) */
+export async function updatePaymentAmount(input: { paymentId: string; amount: number }) {
+  const db = getDb()
+  const nextAmount = Math.round(input.amount)
+  if (!Number.isFinite(nextAmount) || nextAmount <= 0) throw new Error('أدخل مبلغ صحيح')
+
+  let patientId = ''
+  let previousAmount = 0
+  let patientName = ''
+
+  await runTransaction(db, async (tx) => {
+    const paymentRef = doc(db, 'payments', input.paymentId)
+    const paymentSnap = await tx.get(paymentRef)
+    if (!paymentSnap.exists()) throw new Error('الدفعة مش موجودة')
+    const x = paymentSnap.data()
+    if (Boolean(x['cancelled'])) throw new Error('الدفعة دي ملغاة — متتعدلش')
+    previousAmount = Number(x['amount'] ?? 0)
+    if (previousAmount === nextAmount) throw new Error('المبلغ زي ما هو')
+    patientId = String(x['patientId'] ?? '')
+    patientName = String(x['patient'] ?? '')
+    const visitId = String(x['visitId'] ?? '')
+    const delta = nextAmount - previousAmount
+    const a = actor()
+
+    if (patientId) {
+      const patientRef = doc(db, 'patients', patientId)
+      const patientSnap = await tx.get(patientRef)
+      if (!patientSnap.exists()) throw new Error('المريض غير موجود')
+      const patient = mapPatient(patientSnap.id, patientSnap.data())
+      const nextPaid = patient.paid + delta
+      if (nextPaid < 0) throw new Error('التعديل ده هيخلي المدفوع بالسالب')
+      if (nextPaid > patient.total) throw new Error('المبلغ الجديد أكبر من إجمالي حساب المريض')
+      tx.update(patientRef, { ...touch(), paid: nextPaid })
+    }
+
+    tx.update(paymentRef, {
+      amount: nextAmount,
+      date: formatArabicDateTime(new Date(Number(x['createdAtMs'] ?? Date.now()))),
+      editedAtMs: Date.now(),
+      editedBy: a.email,
+      editedByName: a.name,
+      previousAmount,
+      ...touch(),
+    })
+
+    if (visitId) {
+      const visitRef = doc(db, 'visits', visitId)
+      const visitSnap = await tx.get(visitRef)
+      if (visitSnap.exists()) {
+        const paidToday = Math.max(0, Number(visitSnap.data()['paidToday'] ?? 0) + delta)
+        tx.update(visitRef, { paidToday, ...touch() })
+      }
+    }
+
+    tx.set(
+      doc(collection(db, 'staffAlerts')),
+      staffAlertDoc({
+        type: 'payment_edited',
+        title: 'تعديل دفعة',
+        body: `${a.name} عدّل دفعة من ${previousAmount.toLocaleString('en-EG')} إلى ${nextAmount.toLocaleString('en-EG')} جنيه${patientName ? ` لمريض ${patientName}` : ''}`,
+        paymentId: input.paymentId,
+        patientId: patientId || undefined,
+        patientName: patientName || undefined,
+        amount: nextAmount,
+        previousAmount,
+      }),
+    )
+  })
+
+  return { patientId, previousAmount, amount: nextAmount }
 }
 
 /** @deprecated استخدم cancelPayment — موجود للتوافق */

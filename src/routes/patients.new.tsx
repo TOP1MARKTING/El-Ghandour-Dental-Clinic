@@ -7,7 +7,8 @@ import { Field } from '@/components/clinic/ui'
 import { FormPage, areaClass, inputClass } from '@/components/clinic/form-layout'
 import { ReasonSelect } from '@/components/clinic/reason-select'
 import { OldBalanceFields, useOldBalanceForm } from '@/components/clinic/old-balance'
-import { useCreatePatient, useMyDoctor } from '@/lib/clinic-hooks'
+import { useCreatePatient, useMyDoctor, useTodayKey } from '@/lib/clinic-hooks'
+import { paidAtFromDayKey } from '@/lib/format'
 import type { DoctorId } from '@/lib/doctors'
 import { DoctorPicker } from '@/components/clinic/doctors'
 import { cn } from '@/lib/utils'
@@ -34,6 +35,7 @@ function AddPatient() {
   const [doctor, setDoctor] = useState<DoctorId | ''>(myDoctor ?? '')
   const [hasOld, setHasOld] = useState(false)
   const old = useOldBalanceForm()
+  const today = useTodayKey()
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -57,7 +59,16 @@ function AddPatient() {
         problem: String(data.get('problem') ?? ''),
         notes: String(data.get('notes') ?? ''),
         doctor,
-        ...(hasOld ? { oldBalance: { label: old.label, total: old.totalN, paid: old.paidN } } : {}),
+        ...(hasOld
+          ? {
+              oldBalance: {
+                label: old.label,
+                total: old.totalN,
+                paid: old.paidN,
+                ...(old.paidN > 0 ? { paidAtMs: paidAtFromDayKey(old.paidDay, today) } : {}),
+              },
+            }
+          : {}),
       })
       toast.success('تم إضافة المريض بنجاح ✅')
       void nav({ to: '/patients/$patientId', params: { patientId: id } })
